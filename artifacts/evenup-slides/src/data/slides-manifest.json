@@ -1,0 +1,146 @@
+[
+  {
+    "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+    "position": 1,
+    "filepath": "src/pages/slides/Slide01Title.tsx",
+    "title": "Evenup",
+    "description": "Title slide — project name, tagline, and hero illustration",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e",
+    "position": 2,
+    "filepath": "src/pages/slides/Slide02Problem.tsx",
+    "title": "The Problem",
+    "description": "Three pain points: forgotten costs, uneven splits, awkward reminders",
+    "speakerNotes": ""
+  },
+  {
+    "id": "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f",
+    "position": 3,
+    "filepath": "src/pages/slides/Slide03MeetEvenup.tsx",
+    "title": "Meet Evenup",
+    "description": "Overview: 18 features, built from scratch as a full Splitwise clone",
+    "speakerNotes": ""
+  },
+  {
+    "id": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a",
+    "position": 4,
+    "filepath": "src/pages/slides/Slide04Replit.tsx",
+    "title": "Built on Replit",
+    "description": "One-click deploy, integrated PostgreSQL, Replit OIDC auth — live at evenup.replit.app",
+    "speakerNotes": ""
+  },
+  {
+    "id": "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b",
+    "position": 5,
+    "filepath": "src/pages/slides/Slide05Groups.tsx",
+    "title": "Expense Groups",
+    "description": "Feature 1 — create groups, manage members, invite links, archiving",
+    "speakerNotes": ""
+  },
+  {
+    "id": "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c",
+    "position": 6,
+    "filepath": "src/pages/slides/Slide06AddingExpenses.tsx",
+    "title": "Adding Expenses",
+    "description": "Feature 2 — description, amount, category, payer, custom date",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a7b8c9d0-e1f2-4a3b-4c5d-6e7f8a9b0c1d",
+    "position": 7,
+    "filepath": "src/pages/slides/Slide07SplitTypes.tsx",
+    "title": "Split Types",
+    "description": "Feature 3 — Equal, Exact, and Percentage split modes",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b8c9d0e1-f2a3-4b4c-5d6e-7f8a9b0c1d2e",
+    "position": 8,
+    "filepath": "src/pages/slides/Slide08Balances.tsx",
+    "title": "Balances & Settle Up",
+    "description": "Feature 4 — net balances factoring expenses and payments, debt simplification",
+    "speakerNotes": ""
+  },
+  {
+    "id": "c9d0e1f2-a3b4-4c5d-6e7f-8a9b0c1d2e3f",
+    "position": 9,
+    "filepath": "src/pages/slides/Slide09ActivityFeed.tsx",
+    "title": "Activity Feed",
+    "description": "Feature 5 — chronological log of all group actions, written server-side",
+    "speakerNotes": ""
+  },
+  {
+    "id": "d0e1f2a3-b4c5-4d6e-7f8a-9b0c1d2e3f4a",
+    "position": 10,
+    "filepath": "src/pages/slides/Slide10Notifications.tsx",
+    "title": "Notifications",
+    "description": "Feature 6 — in-app bell icon, unread badge, mark as read",
+    "speakerNotes": ""
+  },
+  {
+    "id": "e1f2a3b4-c5d6-4e7f-8a9b-0c1d2e3f4a5b",
+    "position": 11,
+    "filepath": "src/pages/slides/Slide11SearchExport.tsx",
+    "title": "Search, Filters & Export",
+    "description": "Feature 7 — keyword search, category filters, one-click CSV download",
+    "speakerNotes": ""
+  },
+  {
+    "id": "f2a3b4c5-d6e7-4f8a-9b0c-1d2e3f4a5b6c",
+    "position": 12,
+    "filepath": "src/pages/slides/Slide12MultiCurrency.tsx",
+    "title": "Multi-Currency Support",
+    "description": "Feature 8 — 150+ currencies via ISO 4217, set per group",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a3b4c5d6-e7f8-4a9b-0c1d-2e3f4a5b6c7d",
+    "position": 13,
+    "filepath": "src/pages/slides/Slide13ReceiptPhotos.tsx",
+    "title": "Receipt Photos",
+    "description": "Feature 9 — upload receipt images, stored in object storage, thumbnail preview",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b4c5d6e7-f8a9-4b0c-1d2e-3f4a5b6c7d8e",
+    "position": 14,
+    "filepath": "src/pages/slides/Slide14AdvancedFeatures.tsx",
+    "title": "Advanced Capabilities",
+    "description": "Features 10–13 — debt simplification, invite links, archiving, recurring expenses",
+    "speakerNotes": ""
+  },
+  {
+    "id": "c5d6e7f8-a9b0-4c1d-2e3f-4a5b6c7d8e9f",
+    "position": 15,
+    "filepath": "src/pages/slides/Slide15Analytics.tsx",
+    "title": "Spending Analytics",
+    "description": "Feature 14 — monthly bar chart, category breakdown using Recharts",
+    "speakerNotes": ""
+  },
+  {
+    "id": "d6e7f8a9-b0c1-4d2e-3f4a-5b6c7d8e9f0a",
+    "position": 16,
+    "filepath": "src/pages/slides/Slide16TechStack.tsx",
+    "title": "Tech Stack",
+    "description": "React + Vite frontend, Express + PostgreSQL backend, OpenAPI contract-first monorepo",
+    "speakerNotes": ""
+  },
+  {
+    "id": "e7f8a9b0-c1d2-4e3f-4a5b-6c7d8e9f0a1b",
+    "position": 17,
+    "filepath": "src/pages/slides/Slide17Effort.tsx",
+    "title": "Creativity & Effort",
+    "description": "18 shipped features, contract-first architecture, production deployment, real security model",
+    "speakerNotes": ""
+  },
+  {
+    "id": "f8a9b0c1-d2e3-4f4a-5b6c-7d8e9f0a1b2c",
+    "position": 18,
+    "filepath": "src/pages/slides/Slide18TryEvenup.tsx",
+    "title": "Try Evenup",
+    "description": "Closing slide — dark background, live URL, call to action",
+    "speakerNotes": ""
+  }
+]

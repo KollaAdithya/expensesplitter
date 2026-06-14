@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "-eLzRwm9OvsMTsMSNvOyK"
+uri = "file://artifacts/evenup-slides/public/hero-illustration.png"
+type = "image"
+title = "friends-splitting-expenses"
+
+[[generated]]
+id = "lvgLCQ01rgHkQdEAQmdT5"
+uri = "file://artifacts/evenup-slides/public/analytics-illustration.png"
+type = "image"
+title = "analytics-charts"

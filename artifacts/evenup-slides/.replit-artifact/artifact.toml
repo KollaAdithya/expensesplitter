@@ -1,0 +1,31 @@
+kind = "slides"
+previewPath = "/evenup-slides/"
+title = "Evenup Slide Deck"
+version = "1.0.0"
+id = "artifacts/evenup-slides"
+router = "path"
+
+[[integratedSkills]]
+name = "slides"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/evenup-slides/" ]
+localPort = 22037
+
+[services.development]
+run = "pnpm --filter @workspace/evenup-slides run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/evenup-slides", "run", "build" ]
+publicDir = "artifacts/evenup-slides/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22037"
+BASE_PATH = "/evenup-slides/"
