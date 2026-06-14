@@ -1,9 +1,9 @@
-import { useListGroups, useCreateGroup, useGetGroupSummary, getListGroupsQueryKey } from "@workspace/api-client-react";
+import { useListGroups, useCreateGroup, useGetGroupSummary, useGetDashboard, getListGroupsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Plus, Users, Receipt } from "lucide-react";
+import { Plus, Users, Receipt, TrendingUp, LayoutGrid, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -29,7 +29,7 @@ type CreateGroupValues = z.infer<typeof createGroupSchema>;
 
 function GroupCard({ group }: { group: any }) {
   const { data: summary } = useGetGroupSummary(group.id, { query: { enabled: !!group.id } });
-  
+
   return (
     <Link href={`/groups/${group.id}`}>
       <Card className="hover:border-primary/50 transition-all cursor-pointer group h-full flex flex-col hover:shadow-md">
@@ -49,11 +49,54 @@ function GroupCard({ group }: { group: any }) {
           </div>
           <div className="flex items-center gap-1.5">
             <Receipt className="w-4 h-4" />
-            <span>${summary?.totalAmount?.toFixed(2) || '0.00'}</span>
+            <span>${summary?.totalAmount?.toFixed(2) || "0.00"}</span>
           </div>
         </CardContent>
       </Card>
     </Link>
+  );
+}
+
+function DashboardBanner() {
+  const { data: dashboard } = useGetDashboard();
+  if (!dashboard) return null;
+
+  return (
+    <div className="grid grid-cols-3 gap-4 mb-10">
+      <Card className="bg-primary text-primary-foreground border-none">
+        <CardContent className="p-5 flex items-center gap-4">
+          <div className="w-10 h-10 bg-primary-foreground/15 rounded-full flex items-center justify-center shrink-0">
+            <DollarSign className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-primary-foreground/75 text-xs font-medium uppercase tracking-wider">Total Spent</p>
+            <p className="text-2xl font-bold">${dashboard.totalSpent.toFixed(2)}</p>
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="bg-card">
+        <CardContent className="p-5 flex items-center gap-4">
+          <div className="w-10 h-10 bg-muted rounded-full flex items-center justify-center shrink-0">
+            <LayoutGrid className="w-5 h-5 text-muted-foreground" />
+          </div>
+          <div>
+            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Groups</p>
+            <p className="text-2xl font-bold">{dashboard.totalGroups}</p>
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="bg-card">
+        <CardContent className="p-5 flex items-center gap-4">
+          <div className="w-10 h-10 bg-muted rounded-full flex items-center justify-center shrink-0">
+            <TrendingUp className="w-5 h-5 text-muted-foreground" />
+          </div>
+          <div>
+            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">Expenses</p>
+            <p className="text-2xl font-bold">{dashboard.totalExpenses}</p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
@@ -87,7 +130,7 @@ export default function Groups() {
 
   return (
     <div className="max-w-5xl mx-auto p-6 md:p-10">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <div>
           <h1 className="text-4xl font-bold tracking-tight mb-2">Split Expenses</h1>
           <p className="text-lg text-muted-foreground">Fair, organized, and stress-free.</p>
@@ -158,6 +201,8 @@ export default function Groups() {
           </DialogContent>
         </Dialog>
       </div>
+
+      <DashboardBanner />
 
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -1,0 +1,4 @@
+- [Orval codegen quirks](orval-codegen-quirks.md) — post-process strips duplicate types export; zod/v4 can't be used in api-server esbuild bundle.
+- [replit-auth-web tsconfig](replit-auth-web-tsconfig.md) — needs composite + vite/client types + api-client-react reference to pass tsc --build.
+- [Express route ordering](express-route-ordering.md) — CSV export /expenses/export must be registered BEFORE /:expenseId or Express shadows it.
+- [Mobile auth removal](mobile-auth-removal.md) — web-only app: mobile-auth endpoints removed from auth.ts; their Zod schemas don't exist in the web spec.

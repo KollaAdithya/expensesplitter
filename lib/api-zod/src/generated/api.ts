@@ -107,10 +107,18 @@ export const RemoveParticipantParams = zod.object({
 
 
 /**
- * @summary List expenses in a group
+ * @summary List expenses in a group (with optional filters)
  */
 export const ListExpensesParams = zod.object({
   "groupId": zod.coerce.number()
+})
+
+export const ListExpensesQueryParams = zod.object({
+  "category": zod.coerce.string().optional(),
+  "paidById": zod.coerce.number().optional(),
+  "search": zod.coerce.string().optional(),
+  "from": zod.coerce.string().optional(),
+  "to": zod.coerce.string().optional()
 })
 
 export const ListExpensesResponseItem = zod.object({
@@ -121,7 +129,10 @@ export const ListExpensesResponseItem = zod.object({
   "paidById": zod.number(),
   "paidByName": zod.string().optional(),
   "splitAmong": zod.array(zod.number()),
+  "splitAmounts": zod.record(zod.string(), zod.number()).optional(),
   "category": zod.string(),
+  "splitType": zod.string(),
+  "notes": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const ListExpensesResponse = zod.array(ListExpensesResponseItem)
@@ -144,7 +155,58 @@ export const CreateExpenseBody = zod.object({
   "amount": zod.number().min(createExpenseBodyAmountMin),
   "paidById": zod.number(),
   "splitAmong": zod.array(zod.number()),
-  "category": zod.string().optional()
+  "splitType": zod.string().optional(),
+  "splitAmounts": zod.record(zod.string(), zod.number()).optional(),
+  "category": zod.string().optional(),
+  "notes": zod.string().optional()
+})
+
+
+/**
+ * @summary Export group expenses as CSV
+ */
+export const ExportExpensesParams = zod.object({
+  "groupId": zod.coerce.number()
+})
+
+
+/**
+ * @summary Update an existing expense
+ */
+export const UpdateExpenseParams = zod.object({
+  "groupId": zod.coerce.number(),
+  "expenseId": zod.coerce.number()
+})
+
+
+export const updateExpenseBodyAmountMin = 0.01;
+
+
+
+export const UpdateExpenseBody = zod.object({
+  "description": zod.string().min(1),
+  "amount": zod.number().min(updateExpenseBodyAmountMin),
+  "paidById": zod.number(),
+  "splitAmong": zod.array(zod.number()),
+  "splitType": zod.string().optional(),
+  "splitAmounts": zod.record(zod.string(), zod.number()).optional(),
+  "category": zod.string().optional(),
+  "notes": zod.string().optional()
+})
+
+export const UpdateExpenseResponse = zod.object({
+  "id": zod.number(),
+  "groupId": zod.number(),
+  "description": zod.string(),
+  "amount": zod.number(),
+  "paidById": zod.number(),
+  "paidByName": zod.string().optional(),
+  "splitAmong": zod.array(zod.number()),
+  "splitAmounts": zod.record(zod.string(), zod.number()).optional(),
+  "category": zod.string(),
+  "splitType": zod.string(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
 })
 
 
@@ -158,7 +220,53 @@ export const DeleteExpenseParams = zod.object({
 
 
 /**
- * @summary Get who owes what in a group (debt simplification)
+ * @summary List comments on an expense
+ */
+export const ListCommentsParams = zod.object({
+  "groupId": zod.coerce.number(),
+  "expenseId": zod.coerce.number()
+})
+
+export const ListCommentsResponseItem = zod.object({
+  "id": zod.number(),
+  "expenseId": zod.number(),
+  "authorName": zod.string(),
+  "text": zod.string(),
+  "createdAt": zod.string()
+})
+export const ListCommentsResponse = zod.array(ListCommentsResponseItem)
+
+
+/**
+ * @summary Add a comment to an expense
+ */
+export const AddCommentParams = zod.object({
+  "groupId": zod.coerce.number(),
+  "expenseId": zod.coerce.number()
+})
+
+
+
+
+
+export const AddCommentBody = zod.object({
+  "authorName": zod.string().min(1),
+  "text": zod.string().min(1)
+})
+
+
+/**
+ * @summary Delete a comment
+ */
+export const DeleteCommentParams = zod.object({
+  "groupId": zod.coerce.number(),
+  "expenseId": zod.coerce.number(),
+  "commentId": zod.coerce.number()
+})
+
+
+/**
+ * @summary Get who owes what in a group (includes payments)
  */
 export const GetBalancesParams = zod.object({
   "groupId": zod.coerce.number()
@@ -198,6 +306,128 @@ export const GetGroupSummaryResponse = zod.object({
   "category": zod.string(),
   "total": zod.number(),
   "count": zod.number()
+}))
+})
+
+
+/**
+ * @summary List recorded payments in a group
+ */
+export const ListPaymentsParams = zod.object({
+  "groupId": zod.coerce.number()
+})
+
+export const ListPaymentsResponseItem = zod.object({
+  "id": zod.number(),
+  "groupId": zod.number(),
+  "fromId": zod.number(),
+  "fromName": zod.string(),
+  "toId": zod.number(),
+  "toName": zod.string(),
+  "amount": zod.number(),
+  "note": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListPaymentsResponse = zod.array(ListPaymentsResponseItem)
+
+
+/**
+ * @summary Record a payment between two members
+ */
+export const RecordPaymentParams = zod.object({
+  "groupId": zod.coerce.number()
+})
+
+export const recordPaymentBodyAmountMin = 0.01;
+
+
+
+export const RecordPaymentBody = zod.object({
+  "fromId": zod.number(),
+  "toId": zod.number(),
+  "amount": zod.number().min(recordPaymentBodyAmountMin),
+  "note": zod.string().optional()
+})
+
+
+/**
+ * @summary Delete a payment record
+ */
+export const DeletePaymentParams = zod.object({
+  "groupId": zod.coerce.number(),
+  "paymentId": zod.coerce.number()
+})
+
+
+/**
+ * @summary Get activity feed for a group
+ */
+export const ListActivityParams = zod.object({
+  "groupId": zod.coerce.number()
+})
+
+export const ListActivityQueryParams = zod.object({
+  "limit": zod.coerce.number().optional()
+})
+
+export const ListActivityResponseItem = zod.object({
+  "id": zod.number(),
+  "groupId": zod.number(),
+  "type": zod.string(),
+  "description": zod.string(),
+  "metadata": zod.record(zod.string(), zod.unknown()).optional(),
+  "createdAt": zod.string()
+})
+export const ListActivityResponse = zod.array(ListActivityResponseItem)
+
+
+/**
+ * @summary Get the currently authenticated user
+ */
+export const GetCurrentAuthUserHeader = zod.object({
+  "Authorization": zod.string().optional()
+})
+
+export const GetCurrentAuthUserResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.string(),
+  "email": zod.string().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "profileImageUrl": zod.string().nullable()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Start the browser OIDC login flow
+ */
+export const BeginBrowserLoginQueryParams = zod.object({
+  "returnTo": zod.coerce.string().optional()
+})
+
+
+/**
+ * @summary Clear the session and begin OIDC logout
+ */
+export const LogoutBrowserSessionHeader = zod.object({
+  "Authorization": zod.string().optional()
+})
+
+
+/**
+ * @summary Get overall spending stats across all groups
+ */
+export const GetDashboardResponse = zod.object({
+  "totalGroups": zod.number(),
+  "totalSpent": zod.number(),
+  "totalExpenses": zod.number(),
+  "groupSummaries": zod.array(zod.object({
+  "groupId": zod.number(),
+  "groupName": zod.string(),
+  "emoji": zod.string(),
+  "totalAmount": zod.number(),
+  "expenseCount": zod.number()
 }))
 })
 

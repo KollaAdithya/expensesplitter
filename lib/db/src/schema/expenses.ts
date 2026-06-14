@@ -11,6 +11,8 @@ export const expensesTable = pgTable("expenses", {
   amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
   paidById: integer("paid_by_id").notNull().references(() => participantsTable.id, { onDelete: "cascade" }),
   category: text("category").notNull().default("Other"),
+  splitType: text("split_type").notNull().default("equal"), // equal | exact | percentage
+  notes: text("notes"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -18,6 +20,7 @@ export const expenseSplitsTable = pgTable("expense_splits", {
   id: serial("id").primaryKey(),
   expenseId: integer("expense_id").notNull().references(() => expensesTable.id, { onDelete: "cascade" }),
   participantId: integer("participant_id").notNull().references(() => participantsTable.id, { onDelete: "cascade" }),
+  customAmount: numeric("custom_amount", { precision: 10, scale: 2 }),
 });
 
 export const insertExpenseSchema = createInsertSchema(expensesTable).omit({ id: true, createdAt: true });

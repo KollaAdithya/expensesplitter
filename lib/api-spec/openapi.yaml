@@ -8,15 +8,16 @@ servers:
     description: Base API path
 tags:
   - name: health
-    description: Health operations
   - name: groups
-    description: Expense groups
   - name: participants
-    description: Group participants
   - name: expenses
-    description: Expenses within a group
   - name: balances
-    description: Balance calculations
+  - name: payments
+  - name: activity
+  - name: comments
+  - name: dashboard
+  - name: Auth
+    description: Browser authentication endpoints.
 paths:
   /healthz:
     get:
@@ -165,13 +166,38 @@ paths:
     get:
       operationId: listExpenses
       tags: [expenses]
-      summary: List expenses in a group
+      summary: List expenses in a group (with optional filters)
       parameters:
         - name: groupId
           in: path
           required: true
           schema:
             type: integer
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: paidById
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: List of expenses
@@ -205,7 +231,54 @@ paths:
               schema:
                 $ref: "#/components/schemas/Expense"
 
+  /groups/{groupId}/expenses/export:
+    get:
+      operationId: exportExpenses
+      tags: [expenses]
+      summary: Export group expenses as CSV
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
+
   /groups/{groupId}/expenses/{expenseId}:
+    put:
+      operationId: updateExpense
+      tags: [expenses]
+      summary: Update an existing expense
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseInput"
+      responses:
+        "200":
+          description: Updated expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
     delete:
       operationId: deleteExpense
       tags: [expenses]
@@ -225,11 +298,90 @@ paths:
         "204":
           description: Deleted
 
+  /groups/{groupId}/expenses/{expenseId}/comments:
+    get:
+      operationId: listComments
+      tags: [comments]
+      summary: List comments on an expense
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comment"
+    post:
+      operationId: addComment
+      tags: [comments]
+      summary: Add a comment to an expense
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentInput"
+      responses:
+        "201":
+          description: Created comment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+
+  /groups/{groupId}/expenses/{expenseId}/comments/{commentId}:
+    delete:
+      operationId: deleteComment
+      tags: [comments]
+      summary: Delete a comment
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: commentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
   /groups/{groupId}/balances:
     get:
       operationId: getBalances
       tags: [balances]
-      summary: Get who owes what in a group (debt simplification)
+      summary: Get who owes what in a group (includes payments)
       parameters:
         - name: groupId
           in: path
@@ -263,7 +415,164 @@ paths:
               schema:
                 $ref: "#/components/schemas/GroupSummary"
 
+  /groups/{groupId}/payments:
+    get:
+      operationId: listPayments
+      tags: [payments]
+      summary: List recorded payments in a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+    post:
+      operationId: recordPayment
+      tags: [payments]
+      summary: Record a payment between two members
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "201":
+          description: Created payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  /groups/{groupId}/payments/{paymentId}:
+    delete:
+      operationId: deletePayment
+      tags: [payments]
+      summary: Delete a payment record
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /groups/{groupId}/activity:
+    get:
+      operationId: listActivity
+      tags: [activity]
+      summary: Get activity feed for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of activity entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEntry"
+
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '200':
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the OIDC authorization endpoint.
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '302':
+          description: Redirect to the OIDC provider logout URL.
+
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get overall spending stats across all groups
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
+  parameters:
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
@@ -322,7 +631,7 @@ components:
 
     Expense:
       type: object
-      required: [id, groupId, description, amount, paidById, splitAmong, category, createdAt]
+      required: [id, groupId, description, amount, paidById, splitAmong, category, splitType, createdAt]
       properties:
         id:
           type: integer
@@ -340,8 +649,16 @@ components:
           type: array
           items:
             type: integer
+        splitAmounts:
+          type: object
+          additionalProperties:
+            type: number
         category:
           type: string
+        splitType:
+          type: string
+        notes:
+          type: ["string", "null"]
         createdAt:
           type: string
 
@@ -361,7 +678,96 @@ components:
           type: array
           items:
             type: integer
+        splitType:
+          type: string
+        splitAmounts:
+          type: object
+          additionalProperties:
+            type: number
         category:
+          type: string
+        notes:
+          type: string
+
+    Payment:
+      type: object
+      required: [id, groupId, fromId, fromName, toId, toName, amount, createdAt]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        fromId:
+          type: integer
+        fromName:
+          type: string
+        toId:
+          type: integer
+        toName:
+          type: string
+        amount:
+          type: number
+        note:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PaymentInput:
+      type: object
+      required: [fromId, toId, amount]
+      properties:
+        fromId:
+          type: integer
+        toId:
+          type: integer
+        amount:
+          type: number
+          minimum: 0.01
+        note:
+          type: string
+
+    Comment:
+      type: object
+      required: [id, expenseId, authorName, text, createdAt]
+      properties:
+        id:
+          type: integer
+        expenseId:
+          type: integer
+        authorName:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+
+    CommentInput:
+      type: object
+      required: [authorName, text]
+      properties:
+        authorName:
+          type: string
+          minLength: 1
+        text:
+          type: string
+          minLength: 1
+
+    ActivityEntry:
+      type: object
+      required: [id, groupId, type, description, createdAt]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        type:
+          type: string
+        description:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt:
           type: string
 
     Settlement:
@@ -434,3 +840,56 @@ components:
           type: number
         count:
           type: integer
+
+    DashboardStats:
+      type: object
+      required: [totalGroups, totalSpent, totalExpenses, groupSummaries]
+      properties:
+        totalGroups:
+          type: integer
+        totalSpent:
+          type: number
+        totalExpenses:
+          type: integer
+        groupSummaries:
+          type: array
+          items:
+            $ref: "#/components/schemas/GroupSpendSummary"
+
+    GroupSpendSummary:
+      type: object
+      required: [groupId, groupName, emoji, totalAmount, expenseCount]
+      properties:
+        groupId:
+          type: integer
+        groupName:
+          type: string
+        emoji:
+          type: string
+        totalAmount:
+          type: number
+        expenseCount:
+          type: integer
+
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/AuthUser'
+            - type: 'null'

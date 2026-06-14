@@ -37,6 +37,8 @@ export interface ParticipantInput {
   name: string;
 }
 
+export type ExpenseSplitAmounts = {[key: string]: number};
+
 export interface Expense {
   id: number;
   groupId: number;
@@ -45,9 +47,15 @@ export interface Expense {
   paidById: number;
   paidByName?: string;
   splitAmong: number[];
+  splitAmounts?: ExpenseSplitAmounts;
   category: string;
+  splitType: string;
+  /** @nullable */
+  notes?: string | null;
   createdAt: string;
 }
+
+export type ExpenseInputSplitAmounts = {[key: string]: number};
 
 export interface ExpenseInput {
   /** @minLength 1 */
@@ -56,7 +64,57 @@ export interface ExpenseInput {
   amount: number;
   paidById: number;
   splitAmong: number[];
+  splitType?: string;
+  splitAmounts?: ExpenseInputSplitAmounts;
   category?: string;
+  notes?: string;
+}
+
+export interface Payment {
+  id: number;
+  groupId: number;
+  fromId: number;
+  fromName: string;
+  toId: number;
+  toName: string;
+  amount: number;
+  /** @nullable */
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface PaymentInput {
+  fromId: number;
+  toId: number;
+  /** @minimum 0.01 */
+  amount: number;
+  note?: string;
+}
+
+export interface Comment {
+  id: number;
+  expenseId: number;
+  authorName: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface CommentInput {
+  /** @minLength 1 */
+  authorName: string;
+  /** @minLength 1 */
+  text: string;
+}
+
+export type ActivityEntryMetadata = { [key: string]: unknown };
+
+export interface ActivityEntry {
+  id: number;
+  groupId: number;
+  type: string;
+  description: string;
+  metadata?: ActivityEntryMetadata;
+  createdAt: string;
 }
 
 export interface Settlement {
@@ -93,4 +151,53 @@ export interface GroupSummary {
   expenseCount: number;
   categoryBreakdown: CategoryTotal[];
 }
+
+export interface GroupSpendSummary {
+  groupId: number;
+  groupName: string;
+  emoji: string;
+  totalAmount: number;
+  expenseCount: number;
+}
+
+export interface DashboardStats {
+  totalGroups: number;
+  totalSpent: number;
+  totalExpenses: number;
+  groupSummaries: GroupSpendSummary[];
+}
+
+export interface AuthUser {
+  id: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
+  /** @nullable */
+  profileImageUrl: string | null;
+}
+
+export interface AuthUserEnvelope {
+  user: AuthUser | null;
+}
+
+export type AuthorizationSessionHeaderParameter = string;
+
+export type ListExpensesParams = {
+category?: string;
+paidById?: number;
+search?: string;
+from?: string;
+to?: string;
+};
+
+export type ListActivityParams = {
+limit?: number;
+};
+
+export type BeginBrowserLoginParams = {
+returnTo?: string;
+};
 
