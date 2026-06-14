@@ -3,8 +3,11 @@ import { db, paymentsTable, participantsTable, activityLogTable } from "@workspa
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { notifyGroupMembers } from "./notifications";
+import { requireGroupMember } from "../middlewares/requireGroupMember";
 
 const router = Router();
+
+router.param("groupId", requireGroupMember);
 
 const paymentInputSchema = z.object({
   fromId: z.number().int(),

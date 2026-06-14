@@ -1,8 +1,11 @@
 import { Router } from "express";
 import { db, expensesTable, expenseSplitsTable, participantsTable, groupsTable, paymentsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { requireGroupMember } from "../middlewares/requireGroupMember";
 
 const router = Router();
+
+router.param("groupId", requireGroupMember);
 
 // Raw (non-simplified): each debtor pays each creditor proportionally, no netting
 function rawSettlements(balances: { id: number; name: string; balance: number }[]) {

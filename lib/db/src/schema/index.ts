@@ -6,3 +6,4 @@ export * from "./activity";
 export * from "./comments";
 export * from "./auth";
 export * from "./notifications";
+export * from "./groupMemberships";

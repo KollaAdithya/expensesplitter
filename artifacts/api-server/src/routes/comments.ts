@@ -2,8 +2,13 @@ import { Router } from "express";
 import { db, expenseCommentsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
+import { requireGroupMember } from "../middlewares/requireGroupMember";
+import { requireExpenseInGroup } from "../middlewares/requireExpenseInGroup";
 
 const router = Router();
+
+router.param("groupId", requireGroupMember);
+router.param("expenseId", requireExpenseInGroup);
 
 const commentInputSchema = z.object({
   authorName: z.string().min(1),

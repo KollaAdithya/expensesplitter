@@ -3,8 +3,11 @@ import { db, expensesTable, expenseSplitsTable, participantsTable, activityLogTa
 import { eq, and, inArray, ilike, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { notifyGroupMembers } from "./notifications";
+import { requireGroupMember } from "../middlewares/requireGroupMember";
 
 const router = Router();
+
+router.param("groupId", requireGroupMember);
 
 const expenseInputSchema = z.object({
   description: z.string().min(1),

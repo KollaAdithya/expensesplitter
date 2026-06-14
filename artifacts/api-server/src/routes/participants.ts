@@ -2,8 +2,11 @@ import { Router } from "express";
 import { db, participantsTable, activityLogTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
+import { requireGroupMember } from "../middlewares/requireGroupMember";
 
 const router = Router();
+
+router.param("groupId", requireGroupMember);
 
 const participantInputSchema = z.object({
   name: z.string().min(1),

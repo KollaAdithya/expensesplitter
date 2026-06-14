@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { requireAuth } from "../middlewares/requireAuth";
 import healthRouter from "./health";
 import authRouter from "./auth";
 import groupsRouter from "./groups";
@@ -11,24 +12,32 @@ import commentsRouter from "./comments";
 import dashboardRouter from "./dashboard";
 import trendsRouter from "./trends";
 import inviteRouter from "./invite";
-import storageRouter from "./storage";
+import storageRouter, { publicStorageRouter } from "./storage";
 import notificationsRouter from "./notifications";
 
 const router: IRouter = Router();
 
+// Public routes — no authentication required
 router.use(healthRouter);
 router.use(authRouter);
-router.use(groupsRouter);
-router.use(participantsRouter);
-router.use(expensesRouter);
-router.use(balancesRouter);
-router.use(paymentsRouter);
-router.use(activityRouter);
-router.use(commentsRouter);
-router.use(dashboardRouter);
-router.use(trendsRouter);
-router.use(inviteRouter);
-router.use(storageRouter);
-router.use(notificationsRouter);
+router.use(publicStorageRouter);
+
+// Protected routes — must be authenticated
+const protectedRouter = Router();
+protectedRouter.use(requireAuth);
+protectedRouter.use(groupsRouter);
+protectedRouter.use(participantsRouter);
+protectedRouter.use(expensesRouter);
+protectedRouter.use(balancesRouter);
+protectedRouter.use(paymentsRouter);
+protectedRouter.use(activityRouter);
+protectedRouter.use(commentsRouter);
+protectedRouter.use(dashboardRouter);
+protectedRouter.use(trendsRouter);
+protectedRouter.use(inviteRouter);
+protectedRouter.use(storageRouter);
+protectedRouter.use(notificationsRouter);
+
+router.use(protectedRouter);
 
 export default router;

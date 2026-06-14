@@ -1,8 +1,11 @@
 import { Router } from "express";
 import { db, expensesTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
+import { requireGroupMember } from "../middlewares/requireGroupMember";
 
 const router = Router();
+
+router.param("groupId", requireGroupMember);
 
 router.get("/groups/:groupId/trends", async (req, res) => {
   const groupId = parseInt(req.params.groupId);

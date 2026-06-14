@@ -1,9 +1,12 @@
 import { Router } from "express";
-import { db, groupsTable } from "@workspace/db";
-import { eq, isNull } from "drizzle-orm";
+import { db, groupsTable, groupMembershipsTable } from "@workspace/db";
+import { eq, isNull, inArray, and } from "drizzle-orm";
 import { z } from "zod";
+import { requireGroupMember } from "../middlewares/requireGroupMember";
 
 const router = Router();
+
+router.param("groupId", requireGroupMember);
 
 const SUPPORTED_CURRENCIES = ["USD","EUR","GBP","JPY","CAD","AUD","INR","MXN","BRL","SGD","CHF","HKD","KRW","SEK","NOK","DKK","NZD","ZAR","AED","THB"];
 
@@ -21,11 +24,25 @@ const groupPatchSchema = z.object({
 
 router.get("/groups", async (req, res) => {
   const includeArchived = req.query.includeArchived === "true";
-  const query = db.select().from(groupsTable).orderBy(groupsTable.createdAt);
+  const userId = (req.user as { id: string }).id;
+
+  const memberships = await db
+    .select({ groupId: groupMembershipsTable.groupId })
+    .from(groupMembershipsTable)
+    .where(eq(groupMembershipsTable.userId, userId));
+
+  const groupIds = memberships.map((m) => m.groupId);
+
+  if (groupIds.length === 0) {
+    res.json([]);
+    return;
+  }
+
   const groups = includeArchived
-    ? await query
-    : await db.select().from(groupsTable).where(isNull(groupsTable.archivedAt)).orderBy(groupsTable.createdAt);
-  res.json(groups.map(g => ({
+    ? await db.select().from(groupsTable).where(inArray(groupsTable.id, groupIds)).orderBy(groupsTable.createdAt)
+    : await db.select().from(groupsTable).where(and(inArray(groupsTable.id, groupIds), isNull(groupsTable.archivedAt))).orderBy(groupsTable.createdAt);
+
+  res.json(groups.map((g) => ({
     ...g,
     createdAt: g.createdAt.toISOString(),
     archivedAt: g.archivedAt?.toISOString() ?? null,
@@ -44,6 +61,10 @@ router.post("/groups", async (req, res) => {
     description: parsed.data.description ?? null,
     currency: parsed.data.currency ?? "USD",
   }).returning();
+
+  const userId = (req.user as { id: string }).id;
+  await db.insert(groupMembershipsTable).values({ groupId: group.id, userId });
+
   res.status(201).json({ ...group, createdAt: group.createdAt.toISOString(), archivedAt: null });
 });
 
