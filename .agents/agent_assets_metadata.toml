@@ -17,3 +17,9 @@ id = "h5ybnRAmHENgsEGd069Oi"
 uri = "file://.local/outputs/Expense-Splitter.pptx"
 type = "slides"
 title = "Expense Splitter.pptx"
+
+[[outputs]]
+id = "XWbAKyFmXCikDI9g9aUeT"
+uri = "file://.local/outputs/Expense-Splitter.pdf"
+type = "pdf"
+title = "Expense Splitter.pdf"
