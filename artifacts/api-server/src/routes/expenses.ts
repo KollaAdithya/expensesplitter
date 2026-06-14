@@ -50,6 +50,29 @@ async function buildExpenseResponse(expense: typeof expensesTable.$inferSelect, 
   };
 }
 
+/**
+ * Sanitize a value for safe inclusion in a CSV cell.
+ *
+ * Two threats are addressed:
+ *   1. Formula injection — spreadsheet apps (Excel, LibreOffice, Google Sheets)
+ *      treat cells that begin with =, +, -, @, \t, or \r as formulas even after
+ *      CSV parsing.  We prefix such values with a single quote so the cell is
+ *      stored as plain text.  The quote is visible in the formula bar but NOT in
+ *      the rendered cell, which is the standard defence recommended by OWASP.
+ *   2. Structural injection — unquoted fields allow embedded commas and newlines
+ *      to split the row.  We always double-quote string fields and escape any
+ *      embedded double-quotes by doubling them.
+ */
+function sanitizeCsvCell(value: string): string {
+  const FORMULA_PREFIXES = ["=", "+", "-", "@", "\t", "\r"];
+  let sanitized = value;
+  if (FORMULA_PREFIXES.some(p => sanitized.startsWith(p))) {
+    sanitized = "'" + sanitized;
+  }
+  // Always wrap in double-quotes and escape embedded double-quotes
+  return `"${sanitized.replace(/"/g, '""')}"`;
+}
+
 // CSV export must come BEFORE the /:expenseId routes to avoid route shadowing
 router.get("/groups/:groupId/expenses/export", async (req, res) => {
   const groupId = parseInt(req.params.groupId);
@@ -79,13 +102,13 @@ router.get("/groups/:groupId/expenses/export", async (req, res) => {
       const splitNames = (splitMap.get(e.id) ?? []).map(id => participantMap.get(id) ?? id.toString()).join("; ");
       return [
         new Date(e.createdAt).toISOString().split("T")[0],
-        `"${e.description.replace(/"/g, '""')}"`,
-        e.category,
+        sanitizeCsvCell(e.description),
+        sanitizeCsvCell(e.category ?? ""),
         parseFloat(e.amount).toFixed(2),
-        `"${participantMap.get(e.paidById) ?? ""}"`,
-        `"${splitNames}"`,
-        e.splitType,
-        `"${(e.notes ?? "").replace(/"/g, '""')}"`,
+        sanitizeCsvCell(participantMap.get(e.paidById) ?? ""),
+        sanitizeCsvCell(splitNames),
+        sanitizeCsvCell(e.splitType ?? ""),
+        sanitizeCsvCell(e.notes ?? ""),
       ].join(",");
     }),
   ].join("\n");
