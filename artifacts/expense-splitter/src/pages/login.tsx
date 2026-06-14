@@ -1,4 +1,4 @@
-import { Receipt, Users, BarChart3, MessageSquare } from "lucide-react";
+import { Receipt, Users, BarChart3, MessageSquare, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthContext } from "@/context/auth-context";
 
@@ -38,6 +38,26 @@ export default function LoginPage() {
         <Button size="lg" className="w-full gap-2 text-base py-6" onClick={login}>
           Sign in with Replit
         </Button>
+
+        <div className="relative my-4">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background px-2 text-muted-foreground">or</span>
+          </div>
+        </div>
+
+        <Button
+          size="lg"
+          variant="outline"
+          className="w-full gap-2 text-base py-6"
+          onClick={() => { window.location.href = "/api/demo-login"; }}
+        >
+          <Zap className="w-5 h-5 text-amber-500" />
+          Try Demo — no sign-in needed
+        </Button>
+
         <p className="text-xs text-muted-foreground mt-4">
           Powered by Replit Auth · Evenup · Your data stays private
         </p>

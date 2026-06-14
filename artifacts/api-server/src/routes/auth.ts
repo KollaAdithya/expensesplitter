@@ -7,6 +7,7 @@ import {
   clearSession,
   getOidcConfig,
   getSessionId,
+  getSession,
   createSession,
   deleteSession,
   SESSION_COOKIE,
@@ -205,12 +206,48 @@ router.get("/callback", async (req: Request, res: Response) => {
   res.redirect(returnTo);
 });
 
+const DEMO_USER_ID = "demo-user-evenup";
+
+router.get("/demo-login", async (req: Request, res: Response) => {
+  const demoUser = {
+    id: DEMO_USER_ID,
+    email: "demo@evenup.app",
+    firstName: "Demo",
+    lastName: "User",
+    profileImageUrl: null,
+  };
+
+  await db
+    .insert(usersTable)
+    .values(demoUser)
+    .onConflictDoUpdate({
+      target: usersTable.id,
+      set: { ...demoUser, updatedAt: new Date() },
+    });
+
+  const sessionData: SessionData = {
+    user: demoUser,
+    access_token: "demo",
+  };
+
+  const sid = await createSession(sessionData);
+  setSessionCookie(res, sid);
+  res.redirect("/");
+});
+
 router.get("/logout", async (req: Request, res: Response) => {
-  const config = await getOidcConfig();
-  const origin = getOrigin(req);
   const sid = getSessionId(req);
+  const origin = getOrigin(req);
+
+  const session = sid ? await getSession(sid) : null;
   await clearSession(res, sid);
 
+  if (session?.user?.id === DEMO_USER_ID) {
+    res.redirect("/");
+    return;
+  }
+
+  const config = await getOidcConfig();
   const endSessionUrl = oidc.buildEndSessionUrl(config, {
     client_id: process.env.REPL_ID!,
     post_logout_redirect_uri: origin,
