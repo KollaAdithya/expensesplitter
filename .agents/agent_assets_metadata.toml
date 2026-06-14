@@ -1,5 +1,4 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "-eLzRwm9OvsMTsMSNvOyK"
@@ -12,3 +11,9 @@ id = "lvgLCQ01rgHkQdEAQmdT5"
 uri = "file://artifacts/evenup-slides/public/analytics-illustration.png"
 type = "image"
 title = "analytics-charts"
+
+[[outputs]]
+id = "h5ybnRAmHENgsEGd069Oi"
+uri = "file://.local/outputs/Expense-Splitter.pptx"
+type = "slides"
+title = "Expense Splitter.pptx"
