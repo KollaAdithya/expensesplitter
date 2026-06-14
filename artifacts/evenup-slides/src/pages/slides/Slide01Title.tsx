@@ -55,7 +55,7 @@ export default function Slide01Title() {
         >
           <div style={{ width: "0.45vw", height: "0.45vw", backgroundColor: "#F97316", borderRadius: "50%" }} />
           <span style={{ fontSize: "0.9vw", fontWeight: 700, color: "#F97316", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-            CS Final Project · 2026
+            ISEM 564 - Assignment 1
           </span>
         </div>
 
@@ -187,7 +187,7 @@ export default function Slide01Title() {
           alignItems: "center",
         }}
       >
-        <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>Evenup · CS Project · 2026</span>
+        <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>Evenup · ISEM 564 - Assignment 1</span>
         <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>1 / 18</span>
       </div>
     </div>

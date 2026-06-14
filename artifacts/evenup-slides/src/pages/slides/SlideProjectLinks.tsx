@@ -73,16 +73,20 @@ export default function SlideProjectLinks() {
         >
           Try it.
           <br />
-          <span style={{ color: "#4F46E5" }}>Star it.</span>
+          <span style={{ color: "#4F46E5" }}>Explore it.</span>
         </h2>
 
         <p style={{ fontSize: "1.3vw", color: "#6B7280", fontWeight: 400, margin: 0, marginBottom: "4vh", lineHeight: 1.5 }}>
           Evenup is deployed to production and fully open-sourced on GitHub.
         </p>
 
-        {/* Live App Card */}
-        <div
+        {/* Live App Card — clickable link */}
+        <a
+          href="https://expense-splitter-adityakolla9.replit.app/"
+          target="_blank"
+          rel="noopener noreferrer"
           style={{
+            textDecoration: "none",
             backgroundColor: "#fff",
             border: "0.15vh solid #E5E7EB",
             borderRadius: "1.2vw",
@@ -92,6 +96,7 @@ export default function SlideProjectLinks() {
             alignItems: "center",
             gap: "1.4vw",
             boxShadow: "0 0.4vh 1.6vh rgba(79,70,229,0.08)",
+            cursor: "pointer",
           }}
         >
           {/* Replit icon */}
@@ -118,7 +123,7 @@ export default function SlideProjectLinks() {
             <div style={{ fontSize: "0.85vw", fontWeight: 700, color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "0.4vh" }}>
               Live App
             </div>
-            <div style={{ fontSize: "1.1vw", fontWeight: 700, color: "#111827", wordBreak: "break-all" }}>
+            <div style={{ fontSize: "1.05vw", fontWeight: 700, color: "#111827", wordBreak: "break-all" }}>
               expense-splitter-adityakolla9.replit.app
             </div>
           </div>
@@ -135,11 +140,15 @@ export default function SlideProjectLinks() {
           >
             Visit ↗
           </div>
-        </div>
+        </a>
 
-        {/* GitHub Card */}
-        <div
+        {/* GitHub Card — clickable link */}
+        <a
+          href="https://github.com/KollaAdithya/expensesplitter"
+          target="_blank"
+          rel="noopener noreferrer"
           style={{
+            textDecoration: "none",
             backgroundColor: "#fff",
             border: "0.15vh solid #E5E7EB",
             borderRadius: "1.2vw",
@@ -148,6 +157,7 @@ export default function SlideProjectLinks() {
             alignItems: "center",
             gap: "1.4vw",
             boxShadow: "0 0.4vh 1.6vh rgba(0,0,0,0.05)",
+            cursor: "pointer",
           }}
         >
           {/* GitHub icon */}
@@ -171,7 +181,7 @@ export default function SlideProjectLinks() {
             <div style={{ fontSize: "0.85vw", fontWeight: 700, color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "0.4vh" }}>
               Source Code
             </div>
-            <div style={{ fontSize: "1.1vw", fontWeight: 700, color: "#111827" }}>
+            <div style={{ fontSize: "1.05vw", fontWeight: 700, color: "#111827" }}>
               github.com/KollaAdithya/expensesplitter
             </div>
           </div>
@@ -186,9 +196,9 @@ export default function SlideProjectLinks() {
               flexShrink: 0,
             }}
           >
-            Star ★
+            View ↗
           </div>
-        </div>
+        </a>
 
         {/* Accent line */}
         <div style={{ display: "flex", alignItems: "center", gap: "1vw", marginTop: "3vh" }}>
@@ -212,7 +222,6 @@ export default function SlideProjectLinks() {
           overflow: "hidden",
         }}
       >
-        {/* Decorative background circles */}
         <div
           style={{
             position: "absolute",
@@ -298,8 +307,8 @@ export default function SlideProjectLinks() {
           alignItems: "center",
         }}
       >
-        <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>Evenup · CS Project · 2026</span>
-        <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>2 / 19</span>
+        <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>Evenup · ISEM 564 - Assignment 1</span>
+        <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>2 / 18</span>
       </div>
     </div>
   );

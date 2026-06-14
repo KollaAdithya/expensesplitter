@@ -139,16 +139,8 @@
     "id": "e7f8a9b0-c1d2-4e3f-4a5b-6c7d8e9f0a1b",
     "position": 18,
     "filepath": "src/pages/slides/Slide17Effort.tsx",
-    "title": "Creativity & Effort",
-    "description": "18 shipped features, contract-first architecture, production deployment, real security model",
-    "speakerNotes": ""
-  },
-  {
-    "id": "f8a9b0c1-d2e3-4f4a-5b6c-7d8e9f0a1b2c",
-    "position": 19,
-    "filepath": "src/pages/slides/Slide18TryEvenup.tsx",
-    "title": "Try Evenup",
-    "description": "Closing slide — dark background, live URL, call to action",
+    "title": "Thank You",
+    "description": "Closing slide — 18 shipped features, tech highlights, live URL, dark background",
     "speakerNotes": ""
   }
 ]

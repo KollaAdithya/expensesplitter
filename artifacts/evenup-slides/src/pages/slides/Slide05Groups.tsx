@@ -125,7 +125,7 @@ export default function Slide05Groups() {
           alignItems: "center",
         }}
       >
-        <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>Evenup · CS Project · 2026</span>
+        <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>Evenup · ISEM 564 - Assignment 1</span>
         <span style={{ fontSize: "1.05vw", color: "#9CA3AF", fontWeight: 500 }}>5 / 18</span>
       </div>
     </div>

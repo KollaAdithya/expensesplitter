@@ -140,7 +140,7 @@ export default function Slide18TryEvenup() {
           alignItems: "center",
         }}
       >
-        <span style={{ fontSize: "1.05vw", color: "rgba(255,255,255,0.35)", fontWeight: 500 }}>Evenup · CS Project · 2026</span>
+        <span style={{ fontSize: "1.05vw", color: "rgba(255,255,255,0.35)", fontWeight: 500 }}>Evenup · ISEM 564 - Assignment 1</span>
         <span style={{ fontSize: "1.05vw", color: "rgba(255,255,255,0.35)", fontWeight: 500 }}>18 / 18</span>
       </div>
     </div>
