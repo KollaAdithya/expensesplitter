@@ -1,0 +1,58 @@
+Assignment 1: Replit to create apps - Due Jun 14
+Due Sunday by 23:59 Points 25 Submitting a file upload Available until 21 Jun at 23:59
+This is an individual assignment. Use the replit platform to built an app.
+
+Provide a description of the app and a link to the public version of the app at https://docs.replit.com/getting-started/intro-replitLinks to an external site. 
+
+You can submit a ppt or .docx or .pdf files
+
+20% penalty for every day for late submissions after May 10.
+
+
+Rubric
+
+1. App Completion and Functionality (5 points)
+Builds a working app on the Replit platform with core features functioning as intended.
+
+Score	Description
+5	Fully functional app with clear purpose and working features
+4	Mostly functional app with minor issues
+3	Basic app works but has limited functionality
+1–2	App is incomplete or has major issues
+0	No working app submitted
+2. App Description and Clarity (5 points)
+Provides a clear description of the app, including what it does and how it works.
+
+Score	Description
+5	Clear, detailed, and well-written app description
+4	Good description with minor missing details
+3	Basic description provided
+1–2	Unclear or very limited description
+0	No meaningful description
+3. Use of Replit and Public App Link (5 points)
+Correctly uses Replit and includes a valid public link to the app.
+
+Score	Description
+5	Public Replit app link works and is easy to access
+4	Valid link provided with minor access/setup issues
+3	Link provided but access is somewhat limited or unclear
+1–2	Broken or incomplete link submission
+0	No public link provided
+4. Creativity and Effort (5 points)
+Shows originality, effort, and thoughtful development in the design or idea of the app.
+
+Score	Description
+5	Strong originality and clear effort in development
+4	Good effort with some creative elements
+3	Adequate effort and simple design
+1–2	Minimal effort or very basic app
+0	No evident effort
+5. Organization and Presentation Quality (5 points)
+Submission is clear, professional, and easy to review.
+
+Score	Description
+5	Very clear, professional, and well-presented submission
+4	Mostly clear and organized
+3	Adequate presentation quality
+1–2	Poorly organized or difficult to review
+0	Very poor presentation quality

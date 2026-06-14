@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Smart Expense Splitter API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: groups
+    description: Expense groups
+  - name: participants
+    description: Group participants
+  - name: expenses
+    description: Expenses within a group
+  - name: balances
+    description: Balance calculations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +30,407 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [groups]
+      summary: List all groups
+      responses:
+        "200":
+          description: List of groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Group"
+    post:
+      operationId: createGroup
+      tags: [groups]
+      summary: Create a new group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupInput"
+      responses:
+        "201":
+          description: Created group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+
+  /groups/{groupId}:
+    get:
+      operationId: getGroup
+      tags: [groups]
+      summary: Get a group by ID
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteGroup
+      tags: [groups]
+      summary: Delete a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /groups/{groupId}/participants:
+    get:
+      operationId: listParticipants
+      tags: [participants]
+      summary: List participants in a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of participants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Participant"
+    post:
+      operationId: addParticipant
+      tags: [participants]
+      summary: Add a participant to a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ParticipantInput"
+      responses:
+        "201":
+          description: Created participant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Participant"
+
+  /groups/{groupId}/participants/{participantId}:
+    delete:
+      operationId: removeParticipant
+      tags: [participants]
+      summary: Remove a participant from a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: participantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  /groups/{groupId}/expenses:
+    get:
+      operationId: listExpenses
+      tags: [expenses]
+      summary: List expenses in a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of expenses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+    post:
+      operationId: createExpense
+      tags: [expenses]
+      summary: Add an expense to a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseInput"
+      responses:
+        "201":
+          description: Created expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+
+  /groups/{groupId}/expenses/{expenseId}:
+    delete:
+      operationId: deleteExpense
+      tags: [expenses]
+      summary: Delete an expense
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /groups/{groupId}/balances:
+    get:
+      operationId: getBalances
+      tags: [balances]
+      summary: Get who owes what in a group (debt simplification)
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Balance settlements
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BalanceSummary"
+
+  /groups/{groupId}/summary:
+    get:
+      operationId: getGroupSummary
+      tags: [balances]
+      summary: Get aggregate summary stats for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Group summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupSummary"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    Group:
+      type: object
+      required: [id, name, emoji, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        emoji:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    GroupInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        emoji:
+          type: string
+        description:
+          type: string
+
+    Participant:
+      type: object
+      required: [id, groupId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        name:
+          type: string
+        createdAt:
+          type: string
+
+    ParticipantInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+
+    Expense:
+      type: object
+      required: [id, groupId, description, amount, paidById, splitAmong, category, createdAt]
+      properties:
+        id:
+          type: integer
+        groupId:
+          type: integer
+        description:
+          type: string
+        amount:
+          type: number
+        paidById:
+          type: integer
+        paidByName:
+          type: string
+        splitAmong:
+          type: array
+          items:
+            type: integer
+        category:
+          type: string
+        createdAt:
+          type: string
+
+    ExpenseInput:
+      type: object
+      required: [description, amount, paidById, splitAmong]
+      properties:
+        description:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+          minimum: 0.01
+        paidById:
+          type: integer
+        splitAmong:
+          type: array
+          items:
+            type: integer
+        category:
+          type: string
+
+    Settlement:
+      type: object
+      required: [fromId, fromName, toId, toName, amount]
+      properties:
+        fromId:
+          type: integer
+        fromName:
+          type: string
+        toId:
+          type: integer
+        toName:
+          type: string
+        amount:
+          type: number
+
+    MemberBalance:
+      type: object
+      required: [participantId, name, totalPaid, totalOwed, netBalance]
+      properties:
+        participantId:
+          type: integer
+        name:
+          type: string
+        totalPaid:
+          type: number
+        totalOwed:
+          type: number
+        netBalance:
+          type: number
+
+    BalanceSummary:
+      type: object
+      required: [memberBalances, settlements]
+      properties:
+        memberBalances:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberBalance"
+        settlements:
+          type: array
+          items:
+            $ref: "#/components/schemas/Settlement"
+
+    GroupSummary:
+      type: object
+      required: [totalExpenses, totalAmount, participantCount, expenseCount, categoryBreakdown]
+      properties:
+        totalExpenses:
+          type: number
+        totalAmount:
+          type: number
+        participantCount:
+          type: integer
+        expenseCount:
+          type: integer
+        categoryBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTotal"
+
+    CategoryTotal:
+      type: object
+      required: [category, total, count]
+      properties:
+        category:
+          type: string
+        total:
+          type: number
+        count:
+          type: integer
