@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, integer, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer, numeric, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { groupsTable } from "./groups";
@@ -13,6 +13,9 @@ export const expensesTable = pgTable("expenses", {
   category: text("category").notNull().default("Other"),
   splitType: text("split_type").notNull().default("equal"), // equal | exact | percentage
   notes: text("notes"),
+  expenseDate: date("expense_date"),
+  recurrence: text("recurrence").notNull().default("none"), // none | weekly | monthly
+  receiptUrl: text("receipt_url"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

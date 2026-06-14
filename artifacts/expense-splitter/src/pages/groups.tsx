@@ -1,7 +1,7 @@
 import { useListGroups, useCreateGroup, useGetGroupSummary, useGetDashboard, getListGroupsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Plus, Users, Receipt, TrendingUp, LayoutGrid, DollarSign } from "lucide-react";
+import { Plus, Users, Receipt, TrendingUp, LayoutGrid, DollarSign, Archive, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import {
@@ -14,15 +14,20 @@ import {
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useState } from "react";
 
+const CURRENCIES = ["USD","EUR","GBP","JPY","CAD","AUD","INR","MXN","BRL","SGD","CHF","HKD","KRW","SEK","NOK","DKK","NZD","ZAR","AED","THB"] as const;
+const CURRENCY_SYMBOLS: Record<string, string> = { USD:"$", EUR:"€", GBP:"£", JPY:"¥", CAD:"CA$", AUD:"A$", INR:"₹", MXN:"MX$", BRL:"R$", SGD:"S$", CHF:"Fr", HKD:"HK$", KRW:"₩", SEK:"kr", NOK:"kr", DKK:"kr", NZD:"NZ$", ZAR:"R", AED:"د.إ", THB:"฿" };
+
 const createGroupSchema = z.object({
   name: z.string().min(1, "Name is required"),
   emoji: z.string().optional(),
   description: z.string().optional(),
+  currency: z.string().optional().default("USD"),
 });
 
 type CreateGroupValues = z.infer<typeof createGroupSchema>;
@@ -101,7 +106,8 @@ function DashboardBanner() {
 }
 
 export default function Groups() {
-  const { data: groups, isLoading } = useListGroups();
+  const [showArchived, setShowArchived] = useState(false);
+  const { data: groups, isLoading } = useListGroups(showArchived ? { includeArchived: true } : undefined);
   const [dialogOpen, setDialogOpen] = useState(false);
   const queryClient = useQueryClient();
   const createGroup = useCreateGroup();
@@ -112,6 +118,7 @@ export default function Groups() {
       name: "",
       emoji: "✈️",
       description: "",
+      currency: "USD",
     },
   });
 
@@ -134,6 +141,12 @@ export default function Groups() {
         <div>
           <h1 className="text-4xl font-bold tracking-tight mb-2">Your Groups</h1>
           <p className="text-lg text-muted-foreground">Fair splits, zero drama.</p>
+          <button
+            onClick={() => setShowArchived(v => !v)}
+            className="mt-2 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+          >
+            {showArchived ? "Hide archived" : "Show archived"}
+          </button>
         </div>
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -181,18 +194,42 @@ export default function Groups() {
                   />
                   <FormField
                     control={form.control}
-                    name="description"
+                    name="currency"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Description (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Spring break 2024" className="text-lg py-6" {...field} />
-                        </FormControl>
+                        <FormLabel className="flex items-center gap-1"><Globe className="w-3.5 h-3.5" />Currency</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="USD" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {CURRENCIES.map(c => (
+                              <SelectItem key={c} value={c}>
+                                {CURRENCY_SYMBOLS[c]} {c}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
                 </div>
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description (Optional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Spring break 2024" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <Button type="submit" className="w-full py-6 text-lg mt-2" disabled={createGroup.isPending}>
                   {createGroup.isPending ? "Creating..." : "Create Group"}
                 </Button>

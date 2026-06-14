@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, paymentsTable, participantsTable, activityLogTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
+import { notifyGroupMembers } from "./notifications";
 
 const router = Router();
 
@@ -63,6 +64,7 @@ router.post("/groups/:groupId/payments", async (req, res) => {
     description: `${pm.get(fromId) ?? "Someone"} paid ${pm.get(toId) ?? "someone"} $${amount.toFixed(2)}`,
     metadata: { fromId, toId, amount, paymentId: payment.id },
   });
+  notifyGroupMembers(groupId, "payment_recorded", `🤝 ${pm.get(fromId) ?? "Someone"} paid ${pm.get(toId) ?? "someone"} $${amount.toFixed(2)}`, (req as any).user?.id);
 
   res.status(201).json(await buildPaymentResponse(payment, participants));
 });

@@ -4,6 +4,22 @@ import { eq } from "drizzle-orm";
 
 const router = Router();
 
+// Raw (non-simplified): each debtor pays each creditor proportionally, no netting
+function rawSettlements(balances: { id: number; name: string; balance: number }[]) {
+  const settlements: { fromId: number; fromName: string; toId: number; toName: string; amount: number }[] = [];
+  const debtors = balances.filter(b => b.balance < -0.005);
+  const creditors = balances.filter(b => b.balance > 0.005);
+  for (const d of debtors) {
+    for (const c of creditors) {
+      const share = Math.round((-d.balance * c.balance / creditors.reduce((s, x) => s + x.balance, 0)) * 100) / 100;
+      if (share > 0.005) {
+        settlements.push({ fromId: d.id, fromName: d.name, toId: c.id, toName: c.name, amount: share });
+      }
+    }
+  }
+  return settlements;
+}
+
 function simplifyDebts(balances: { id: number; name: string; balance: number }[]) {
   const settlements: { fromId: number; fromName: string; toId: number; toName: string; amount: number }[] = [];
   const creditors = balances.filter(b => b.balance > 0.005).sort((a, b) => b.balance - a.balance);
@@ -34,6 +50,9 @@ function simplifyDebts(balances: { id: number; name: string; balance: number }[]
 router.get("/groups/:groupId/balances", async (req, res) => {
   const groupId = parseInt(req.params.groupId);
   if (isNaN(groupId)) { res.status(400).json({ error: "Invalid group id" }); return; }
+
+  const [group] = await db.select().from(groupsTable).where(eq(groupsTable.id, groupId));
+  if (!group) { res.status(404).json({ error: "Group not found" }); return; }
 
   const participants = await db.select().from(participantsTable).where(eq(participantsTable.groupId, groupId));
   if (participants.length === 0) { res.json({ memberBalances: [], settlements: [] }); return; }
@@ -93,7 +112,11 @@ router.get("/groups/:groupId/balances", async (req, res) => {
     balance: netBalance.get(p.id) ?? 0,
   }));
 
-  res.json({ memberBalances, settlements: simplifyDebts(balancesForSettlement) });
+  const settlements = group.simplifyDebts
+    ? simplifyDebts(balancesForSettlement)
+    : rawSettlements(balancesForSettlement);
+
+  res.json({ memberBalances, settlements });
 });
 
 router.get("/groups/:groupId/summary", async (req, res) => {

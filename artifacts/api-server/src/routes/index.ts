@@ -9,6 +9,10 @@ import paymentsRouter from "./payments";
 import activityRouter from "./activity";
 import commentsRouter from "./comments";
 import dashboardRouter from "./dashboard";
+import trendsRouter from "./trends";
+import inviteRouter from "./invite";
+import storageRouter from "./storage";
+import notificationsRouter from "./notifications";
 
 const router: IRouter = Router();
 
@@ -22,5 +26,9 @@ router.use(paymentsRouter);
 router.use(activityRouter);
 router.use(commentsRouter);
 router.use(dashboardRouter);
+router.use(trendsRouter);
+router.use(inviteRouter);
+router.use(storageRouter);
+router.use(notificationsRouter);
 
 export default router;

@@ -1,7 +1,8 @@
 import * as oidc from "openid-client";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { GetCurrentAuthUserResponse } from "@workspace/api-zod";
+import { GetCurrentAuthUserResponse, UpdateCurrentAuthUserBody } from "@workspace/api-zod";
 import { db, usersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 import {
   clearSession,
   getOidcConfig,
@@ -77,6 +78,38 @@ router.get("/auth/user", (req: Request, res: Response) => {
     GetCurrentAuthUserResponse.parse({
       user: req.isAuthenticated() ? req.user : null,
     }),
+  );
+});
+
+router.put("/auth/user", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated() || !req.user) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+  const parsed = UpdateCurrentAuthUserBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+  const { firstName, lastName } = parsed.data;
+  const updates: Record<string, unknown> = { updatedAt: new Date() };
+  if (firstName !== undefined) updates.firstName = firstName.trim() || null;
+  if (lastName !== undefined) updates.lastName = lastName.trim() || null;
+
+  const [updated] = await db
+    .update(usersTable)
+    .set(updates)
+    .where(eq(usersTable.id, req.user.id))
+    .returning();
+
+  // Patch the in-memory session user so the next /auth/user call reflects changes
+  if (req.user) {
+    if (firstName !== undefined) (req.user as { firstName: string | null }).firstName = updated.firstName;
+    if (lastName !== undefined) (req.user as { lastName: string | null }).lastName = updated.lastName;
+  }
+
+  res.json(
+    GetCurrentAuthUserResponse.parse({ user: updated }),
   );
 });
 

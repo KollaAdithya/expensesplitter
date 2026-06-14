@@ -6,6 +6,7 @@ import NotFound from "@/pages/not-found";
 import Groups from "@/pages/groups";
 import GroupDetail from "@/pages/group-detail";
 import LoginPage from "@/pages/login";
+import SettingsPage from "@/pages/settings";
 import { SiteHeader } from "@/components/site-header";
 import { AuthProvider, useAuthContext } from "@/context/auth-context";
 
@@ -33,6 +34,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Groups} />
       <Route path="/groups/:groupId" component={GroupDetail} />
+      <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>
   );

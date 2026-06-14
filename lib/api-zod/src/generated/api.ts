@@ -19,11 +19,19 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary List all groups
  */
+export const ListGroupsQueryParams = zod.object({
+  "includeArchived": zod.coerce.boolean().optional()
+})
+
 export const ListGroupsResponseItem = zod.object({
   "id": zod.number(),
   "name": zod.string(),
   "emoji": zod.string(),
   "description": zod.string().nullish(),
+  "simplifyDebts": zod.boolean().optional(),
+  "currency": zod.string().optional().describe('ISO 4217 currency code (e.g. USD, EUR, GBP)'),
+  "inviteToken": zod.string().nullish(),
+  "archivedAt": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const ListGroupsResponse = zod.array(ListGroupsResponseItem)
@@ -38,7 +46,8 @@ export const ListGroupsResponse = zod.array(ListGroupsResponseItem)
 export const CreateGroupBody = zod.object({
   "name": zod.string().min(1),
   "emoji": zod.string().optional(),
-  "description": zod.string().optional()
+  "description": zod.string().optional(),
+  "currency": zod.string().optional()
 })
 
 
@@ -54,6 +63,35 @@ export const GetGroupResponse = zod.object({
   "name": zod.string(),
   "emoji": zod.string(),
   "description": zod.string().nullish(),
+  "simplifyDebts": zod.boolean().optional(),
+  "currency": zod.string().optional().describe('ISO 4217 currency code (e.g. USD, EUR, GBP)'),
+  "inviteToken": zod.string().nullish(),
+  "archivedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Update group settings
+ */
+export const PatchGroupParams = zod.object({
+  "groupId": zod.coerce.number()
+})
+
+export const PatchGroupBody = zod.object({
+  "simplifyDebts": zod.boolean().optional(),
+  "currency": zod.string().optional()
+})
+
+export const PatchGroupResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "emoji": zod.string(),
+  "description": zod.string().nullish(),
+  "simplifyDebts": zod.boolean().optional(),
+  "currency": zod.string().optional().describe('ISO 4217 currency code (e.g. USD, EUR, GBP)'),
+  "inviteToken": zod.string().nullish(),
+  "archivedAt": zod.string().nullish(),
   "createdAt": zod.string()
 })
 
@@ -63,6 +101,79 @@ export const GetGroupResponse = zod.object({
  */
 export const DeleteGroupParams = zod.object({
   "groupId": zod.coerce.number()
+})
+
+
+/**
+ * @summary Archive a group
+ */
+export const ArchiveGroupParams = zod.object({
+  "groupId": zod.coerce.number()
+})
+
+export const ArchiveGroupResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "emoji": zod.string(),
+  "description": zod.string().nullish(),
+  "simplifyDebts": zod.boolean().optional(),
+  "currency": zod.string().optional().describe('ISO 4217 currency code (e.g. USD, EUR, GBP)'),
+  "inviteToken": zod.string().nullish(),
+  "archivedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Unarchive a group
+ */
+export const UnarchiveGroupParams = zod.object({
+  "groupId": zod.coerce.number()
+})
+
+export const UnarchiveGroupResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "emoji": zod.string(),
+  "description": zod.string().nullish(),
+  "simplifyDebts": zod.boolean().optional(),
+  "currency": zod.string().optional().describe('ISO 4217 currency code (e.g. USD, EUR, GBP)'),
+  "inviteToken": zod.string().nullish(),
+  "archivedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Get or generate an invite link token for a group
+ */
+export const GetGroupInviteParams = zod.object({
+  "groupId": zod.coerce.number()
+})
+
+export const GetGroupInviteResponse = zod.object({
+  "token": zod.string(),
+  "url": zod.string()
+})
+
+
+/**
+ * @summary Join a group using an invite token
+ */
+export const JoinGroupByTokenParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const JoinGroupByTokenResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "emoji": zod.string(),
+  "description": zod.string().nullish(),
+  "simplifyDebts": zod.boolean().optional(),
+  "currency": zod.string().optional().describe('ISO 4217 currency code (e.g. USD, EUR, GBP)'),
+  "inviteToken": zod.string().nullish(),
+  "archivedAt": zod.string().nullish(),
+  "createdAt": zod.string()
 })
 
 
@@ -133,6 +244,9 @@ export const ListExpensesResponseItem = zod.object({
   "category": zod.string(),
   "splitType": zod.string(),
   "notes": zod.string().nullish(),
+  "expenseDate": zod.string().nullish().describe('ISO date string YYYY-MM-DD. Defaults to today.'),
+  "recurrence": zod.string().optional().describe('none | weekly | monthly'),
+  "receiptUrl": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const ListExpensesResponse = zod.array(ListExpensesResponseItem)
@@ -158,7 +272,10 @@ export const CreateExpenseBody = zod.object({
   "splitType": zod.string().optional(),
   "splitAmounts": zod.record(zod.string(), zod.number()).optional(),
   "category": zod.string().optional(),
-  "notes": zod.string().optional()
+  "notes": zod.string().optional(),
+  "expenseDate": zod.string().optional().describe('ISO date string YYYY-MM-DD. Defaults to today.'),
+  "recurrence": zod.string().optional().describe('none | weekly | monthly'),
+  "receiptUrl": zod.string().optional()
 })
 
 
@@ -191,7 +308,10 @@ export const UpdateExpenseBody = zod.object({
   "splitType": zod.string().optional(),
   "splitAmounts": zod.record(zod.string(), zod.number()).optional(),
   "category": zod.string().optional(),
-  "notes": zod.string().optional()
+  "notes": zod.string().optional(),
+  "expenseDate": zod.string().optional().describe('ISO date string YYYY-MM-DD. Defaults to today.'),
+  "recurrence": zod.string().optional().describe('none | weekly | monthly'),
+  "receiptUrl": zod.string().optional()
 })
 
 export const UpdateExpenseResponse = zod.object({
@@ -206,6 +326,9 @@ export const UpdateExpenseResponse = zod.object({
   "category": zod.string(),
   "splitType": zod.string(),
   "notes": zod.string().nullish(),
+  "expenseDate": zod.string().nullish().describe('ISO date string YYYY-MM-DD. Defaults to today.'),
+  "recurrence": zod.string().optional().describe('none | weekly | monthly'),
+  "receiptUrl": zod.string().nullish(),
   "createdAt": zod.string()
 })
 
@@ -360,6 +483,26 @@ export const DeletePaymentParams = zod.object({
 
 
 /**
+ * @summary Monthly spending trends for a group
+ */
+export const GetGroupTrendsParams = zod.object({
+  "groupId": zod.coerce.number()
+})
+
+export const GetGroupTrendsResponse = zod.object({
+  "monthly": zod.array(zod.object({
+  "month": zod.string().describe('YYYY-MM'),
+  "total": zod.number(),
+  "expenseCount": zod.number(),
+  "categoryBreakdown": zod.array(zod.object({
+  "category": zod.string(),
+  "total": zod.number()
+})).optional()
+}))
+})
+
+
+/**
  * @summary Get activity feed for a group
  */
 export const ListActivityParams = zod.object({
@@ -400,6 +543,29 @@ export const GetCurrentAuthUserResponse = zod.object({
 
 
 /**
+ * @summary Update the current user's profile (display name)
+ */
+export const UpdateCurrentAuthUserHeader = zod.object({
+  "Authorization": zod.string().optional()
+})
+
+export const UpdateCurrentAuthUserBody = zod.object({
+  "firstName": zod.string().optional(),
+  "lastName": zod.string().optional()
+})
+
+export const UpdateCurrentAuthUserResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.string(),
+  "email": zod.string().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "profileImageUrl": zod.string().nullable()
+}),zod.null()])
+})
+
+
+/**
  * @summary Start the browser OIDC login flow
  */
 export const BeginBrowserLoginQueryParams = zod.object({
@@ -429,6 +595,81 @@ export const GetDashboardResponse = zod.object({
   "totalAmount": zod.number(),
   "expenseCount": zod.number()
 }))
+})
+
+
+/**
+ * @summary List notifications for the current user
+ */
+export const ListNotificationsQueryParams = zod.object({
+  "unreadOnly": zod.coerce.boolean().optional()
+})
+
+export const ListNotificationsResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "groupId": zod.number().nullish(),
+  "type": zod.string(),
+  "message": zod.string(),
+  "read": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListNotificationsResponse = zod.array(ListNotificationsResponseItem)
+
+
+/**
+ * @summary Mark a single notification as read
+ */
+export const MarkNotificationReadParams = zod.object({
+  "notificationId": zod.coerce.number()
+})
+
+export const MarkNotificationReadResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "groupId": zod.number().nullish(),
+  "type": zod.string(),
+  "message": zod.string(),
+  "read": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+
+
+
+
+
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+})
+
+
+
+
+
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string().url(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+}).optional()
+})
+
+
+/**
+ * @summary Serve an object from private storage
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
 })
 
 

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, expensesTable, expenseSplitsTable, participantsTable, activityLogTable } from "@workspace/db";
 import { eq, and, inArray, ilike, gte, lte } from "drizzle-orm";
 import { z } from "zod";
+import { notifyGroupMembers } from "./notifications";
 
 const router = Router();
 
@@ -14,6 +15,9 @@ const expenseInputSchema = z.object({
   splitAmounts: z.record(z.string(), z.number()).optional(),
   category: z.string().optional().default("Other"),
   notes: z.string().optional(),
+  expenseDate: z.string().optional(),
+  recurrence: z.enum(["none", "weekly", "monthly"]).optional().default("none"),
+  receiptUrl: z.string().optional(),
 });
 
 async function buildExpenseResponse(expense: typeof expensesTable.$inferSelect, splits: { participantId: number; customAmount: string | null }[], participantMap: Map<number, string>) {
@@ -36,6 +40,9 @@ async function buildExpenseResponse(expense: typeof expensesTable.$inferSelect, 
     category: expense.category,
     splitType: expense.splitType,
     notes: expense.notes ?? null,
+    expenseDate: expense.expenseDate ?? null,
+    recurrence: expense.recurrence ?? "none",
+    receiptUrl: expense.receiptUrl ?? null,
     createdAt: expense.createdAt.toISOString(),
   };
 }
@@ -136,7 +143,7 @@ router.post("/groups/:groupId/expenses", async (req, res) => {
   const parsed = expenseInputSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
 
-  const { description, amount, paidById, splitAmong, splitType, splitAmounts, category, notes } = parsed.data;
+  const { description, amount, paidById, splitAmong, splitType, splitAmounts, category, notes, expenseDate, recurrence, receiptUrl } = parsed.data;
 
   const [expense] = await db.insert(expensesTable).values({
     groupId,
@@ -146,6 +153,9 @@ router.post("/groups/:groupId/expenses", async (req, res) => {
     category: category ?? "Other",
     splitType: splitType ?? "equal",
     notes: notes ?? null,
+    expenseDate: expenseDate ?? null,
+    recurrence: recurrence ?? "none",
+    receiptUrl: receiptUrl ?? null,
   }).returning();
 
   const splitValues = splitAmong.map(participantId => {
@@ -171,6 +181,7 @@ router.post("/groups/:groupId/expenses", async (req, res) => {
     description: `${participantMap.get(paidById) ?? "Someone"} added "${description}" ($${amount.toFixed(2)})`,
     metadata: { expenseId: expense.id, amount, paidById, description },
   });
+  notifyGroupMembers(groupId, "expense_added", `💸 ${participantMap.get(paidById) ?? "Someone"} added "${description}" ($${amount.toFixed(2)})`, (req as any).user?.id);
 
   const splits = await db.select().from(expenseSplitsTable).where(eq(expenseSplitsTable.expenseId, expense.id));
   res.status(201).json(await buildExpenseResponse(expense, splits, participantMap));
@@ -184,7 +195,7 @@ router.put("/groups/:groupId/expenses/:expenseId", async (req, res) => {
   const parsed = expenseInputSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
 
-  const { description, amount, paidById, splitAmong, splitType, splitAmounts, category, notes } = parsed.data;
+  const { description, amount, paidById, splitAmong, splitType, splitAmounts, category, notes, expenseDate, recurrence, receiptUrl } = parsed.data;
 
   const [expense] = await db.update(expensesTable).set({
     description,
@@ -193,6 +204,9 @@ router.put("/groups/:groupId/expenses/:expenseId", async (req, res) => {
     category: category ?? "Other",
     splitType: splitType ?? "equal",
     notes: notes ?? null,
+    expenseDate: expenseDate ?? null,
+    recurrence: recurrence ?? "none",
+    receiptUrl: receiptUrl ?? null,
   }).where(and(eq(expensesTable.id, expenseId), eq(expensesTable.groupId, groupId))).returning();
 
   if (!expense) { res.status(404).json({ error: "Expense not found" }); return; }
@@ -222,6 +236,7 @@ router.put("/groups/:groupId/expenses/:expenseId", async (req, res) => {
     description: `"${description}" was updated ($${amount.toFixed(2)})`,
     metadata: { expenseId, amount, description },
   });
+  notifyGroupMembers(groupId, "expense_edited", `✏️ "${description}" was updated ($${amount.toFixed(2)})`, (req as any).user?.id);
 
   const splits = await db.select().from(expenseSplitsTable).where(eq(expenseSplitsTable.expenseId, expenseId));
   res.json(await buildExpenseResponse(expense, splits, participantMap));
@@ -240,6 +255,7 @@ router.delete("/groups/:groupId/expenses/:expenseId", async (req, res) => {
       description: `Expense "${deleted.description}" was deleted`,
       metadata: { expenseId, description: deleted.description },
     });
+    notifyGroupMembers(groupId, "expense_deleted", `🗑️ Expense "${deleted.description}" was deleted`, (req as any).user?.id);
   }
 
   await db.delete(expensesTable).where(and(eq(expensesTable.id, expenseId), eq(expensesTable.groupId, groupId)));

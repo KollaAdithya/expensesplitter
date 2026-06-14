@@ -37,6 +37,11 @@ paths:
       operationId: listGroups
       tags: [groups]
       summary: List all groups
+      parameters:
+        - name: includeArchived
+          in: query
+          schema:
+            type: boolean
       responses:
         "200":
           description: List of groups
@@ -84,6 +89,29 @@ paths:
                 $ref: "#/components/schemas/Group"
         "404":
           description: Not found
+    patch:
+      operationId: patchGroup
+      tags: [groups]
+      summary: Update group settings
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupPatch"
+      responses:
+        "200":
+          description: Updated group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
     delete:
       operationId: deleteGroup
       tags: [groups]
@@ -97,6 +125,90 @@ paths:
       responses:
         "204":
           description: Deleted
+
+  /groups/{groupId}/archive:
+    patch:
+      operationId: archiveGroup
+      tags: [groups]
+      summary: Archive a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Archived group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+
+  /groups/{groupId}/unarchive:
+    patch:
+      operationId: unarchiveGroup
+      tags: [groups]
+      summary: Unarchive a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Unarchived group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+
+  /groups/{groupId}/invite:
+    get:
+      operationId: getGroupInvite
+      tags: [groups]
+      summary: Get or generate an invite link token for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Invite token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, url]
+                properties:
+                  token:
+                    type: string
+                  url:
+                    type: string
+
+  /groups/join/{token}:
+    post:
+      operationId: joinGroupByToken
+      tags: [groups]
+      summary: Join a group using an invite token
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Joined group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "404":
+          description: Invalid token
 
   /groups/{groupId}/participants:
     get:
@@ -479,6 +591,25 @@ paths:
         "204":
           description: Deleted
 
+  /groups/{groupId}/trends:
+    get:
+      operationId: getGroupTrends
+      tags: [groups]
+      summary: Monthly spending trends for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Monthly trends data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupTrends"
+
   /groups/{groupId}/activity:
     get:
       operationId: listActivity
@@ -520,6 +651,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthUserEnvelope'
+    put:
+      tags: [Auth]
+      operationId: updateCurrentAuthUser
+      summary: Update the current user's profile (display name)
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserInput'
+      responses:
+        '200':
+          description: Updated user profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+        '401':
+          description: Not authenticated.
   /login:
     get:
       tags: [Auth]
@@ -559,6 +712,101 @@ paths:
               schema:
                 $ref: "#/components/schemas/DashboardStats"
 
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications for the current user
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/read-all:
+    patch:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "204":
+          description: All marked read
+
+  /notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a single notification as read
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+        "404":
+          description: Notification not found
+
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          description: Missing or invalid required fields.
+        '500':
+          description: Failed to generate upload URL.
+
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an object from private storage
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content streamed.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Object not found.
+
 components:
   parameters:
     AuthorizationSessionHeader:
@@ -593,7 +841,24 @@ components:
           type: string
         description:
           type: ["string", "null"]
+        simplifyDebts:
+          type: boolean
+        currency:
+          type: string
+          description: "ISO 4217 currency code (e.g. USD, EUR, GBP)"
+        inviteToken:
+          type: ["string", "null"]
+        archivedAt:
+          type: ["string", "null"]
         createdAt:
+          type: string
+
+    GroupPatch:
+      type: object
+      properties:
+        simplifyDebts:
+          type: boolean
+        currency:
           type: string
 
     GroupInput:
@@ -606,6 +871,8 @@ components:
         emoji:
           type: string
         description:
+          type: string
+        currency:
           type: string
 
     Participant:
@@ -659,6 +926,14 @@ components:
           type: string
         notes:
           type: ["string", "null"]
+        expenseDate:
+          type: ["string", "null"]
+          description: "ISO date string YYYY-MM-DD. Defaults to today."
+        recurrence:
+          type: string
+          description: "none | weekly | monthly"
+        receiptUrl:
+          type: ["string", "null"]
         createdAt:
           type: string
 
@@ -687,6 +962,14 @@ components:
         category:
           type: string
         notes:
+          type: string
+        expenseDate:
+          type: string
+          description: "ISO date string YYYY-MM-DD. Defaults to today."
+        recurrence:
+          type: string
+          description: "none | weekly | monthly"
+        receiptUrl:
           type: string
 
     Payment:
@@ -871,6 +1154,42 @@ components:
         expenseCount:
           type: integer
 
+    MonthlyTrendEntry:
+      type: object
+      required: [month, total, expenseCount]
+      properties:
+        month:
+          type: string
+          description: "YYYY-MM"
+        total:
+          type: number
+        expenseCount:
+          type: integer
+        categoryBreakdown:
+          type: array
+          items:
+            type: object
+            required: [category, total]
+            properties:
+              category:
+                type: string
+              total:
+                type: number
+    GroupTrends:
+      type: object
+      required: [monthly]
+      properties:
+        monthly:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlyTrendEntry"
+    UpdateUserInput:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
     AuthUser:
       type: object
       required: [id, email, firstName, lastName, profileImageUrl]
@@ -893,3 +1212,46 @@ components:
           oneOf:
             - $ref: '#/components/schemas/AuthUser'
             - type: 'null'
+    Notification:
+      type: object
+      required: [id, userId, type, message, read, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        groupId:
+          type: ["integer", "null"]
+        type:
+          type: string
+        message:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        size:
+          type: integer
+          minimum: 1
+        contentType:
+          type: string
+          minLength: 1
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/UploadUrlRequest'

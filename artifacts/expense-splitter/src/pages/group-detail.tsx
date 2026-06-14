@@ -4,6 +4,8 @@ import {
   useCreateExpense, useUpdateExpense, useDeleteExpense, useDeleteGroup,
   useListPayments, useRecordPayment, useDeletePayment,
   useListActivity, useListComments, useAddComment, useDeleteComment,
+  useGetGroupTrends, usePatchGroup, useGetGroupInvite, useArchiveGroup, useUnarchiveGroup,
+  getGetGroupQueryKey,
   getListParticipantsQueryKey, getListExpensesQueryKey, getGetBalancesQueryKey,
   getGetGroupSummaryQueryKey, getListGroupsQueryKey, getListPaymentsQueryKey,
   getListActivityQueryKey, getListCommentsQueryKey,
@@ -17,6 +19,7 @@ import {
   ArrowLeft, UserPlus, Trash2, Plus, ArrowRight, UserMinus, Settings,
   AlertCircle, Receipt, Pencil, Download, MessageCircle, Search,
   Filter, X, ChevronDown, ChevronUp, Handshake, Activity, CreditCard,
+  Link2, Copy, Check, Archive, Camera, ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,11 +31,26 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { format } from "date-fns";
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  PieChart, Pie, Cell, Legend,
+} from "recharts";
+import { useUpload } from "@workspace/object-storage-web";
+
+const CURRENCIES = ["USD","EUR","GBP","JPY","CAD","AUD","INR","MXN","BRL","SGD","CHF","HKD","KRW","SEK","NOK","DKK","NZD","ZAR","AED","THB"] as const;
+const CURRENCY_SYMBOLS: Record<string, string> = { USD:"$", EUR:"€", GBP:"£", JPY:"¥", CAD:"CA$", AUD:"A$", INR:"₹", MXN:"MX$", BRL:"R$", SGD:"S$", CHF:"Fr", HKD:"HK$", KRW:"₩", SEK:"kr", NOK:"kr", DKK:"kr", NZD:"NZ$", ZAR:"R", AED:"د.إ", THB:"฿" };
+function fmtAmount(amount: number, currency?: string | null): string {
+  const c = currency ?? "USD";
+  const sym = CURRENCY_SYMBOLS[c] ?? c + " ";
+  const decimals = ["JPY","KRW"].includes(c) ? 0 : 2;
+  return `${sym}${amount.toFixed(decimals)}`;
+}
 
 const CATEGORIES = ["Food", "Transport", "Accommodation", "Entertainment", "Shopping", "Utilities", "Other"];
 
@@ -52,11 +70,17 @@ interface ExpenseFormData {
   splitType: SplitType;
   splitAmounts: Record<string, string>;
   notes: string;
+  expenseDate: string;
+  recurrence: string;
+  receiptUrl: string;
 }
+
+const todayISO = () => new Date().toISOString().slice(0, 10);
 
 const defaultForm = (): ExpenseFormData => ({
   desc: "", amount: "", paidById: "", category: "Food",
   splitAmong: [], splitType: "equal", splitAmounts: {}, notes: "",
+  expenseDate: todayISO(), recurrence: "none", receiptUrl: "",
 });
 
 // ── Comments section per expense ──────────────────────────────────────────────
@@ -121,9 +145,9 @@ function CommentsSection({ groupId, expenseId, authorNameDefault }: { groupId: n
 // ── Expense card ──────────────────────────────────────────────────────────────
 
 function ExpenseCard({
-  expense, groupId, onEdit, onDelete,
+  expense, groupId, currency, onEdit, onDelete,
 }: {
-  expense: any; groupId: number; onEdit: (e: any) => void; onDelete: (id: number) => void;
+  expense: any; groupId: number; currency?: string | null; onEdit: (e: any) => void; onDelete: (id: number) => void;
 }) {
   const [showComments, setShowComments] = useState(false);
 
@@ -149,8 +173,13 @@ function ExpenseCard({
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            {expense.receiptUrl && (
+              <a href={expense.receiptUrl} target="_blank" rel="noopener noreferrer" title="View receipt">
+                <img src={expense.receiptUrl} alt="Receipt" className="w-10 h-10 object-cover rounded border hover:opacity-80 transition-opacity" />
+              </a>
+            )}
             <div className="text-right">
-              <div className="font-bold text-xl">${expense.amount.toFixed(2)}</div>
+              <div className="font-bold text-xl">{fmtAmount(expense.amount, currency)}</div>
               <div className="text-xs text-muted-foreground">{format(new Date(expense.createdAt), "MMM d")}</div>
             </div>
             <div className="flex flex-col gap-1">
@@ -184,12 +213,13 @@ function ExpenseCard({
 // ── Expense form dialog (add & edit) ─────────────────────────────────────────
 
 function ExpenseDialog({
-  open, onOpenChange, participants, groupId, initialData, onSuccess,
+  open, onOpenChange, participants, groupId, currency, initialData, onSuccess,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   participants: any[];
   groupId: number;
+  currency?: string | null;
   initialData?: any;
   onSuccess: () => void;
 }) {
@@ -210,12 +240,19 @@ function ExpenseDialog({
             Object.entries(initialData.splitAmounts ?? {}).map(([k, v]) => [k, String(v)])
           ),
           notes: initialData.notes ?? "",
+          expenseDate: initialData.expenseDate ?? todayISO(),
+          recurrence: initialData.recurrence ?? "none",
+          receiptUrl: initialData.receiptUrl ?? "",
         }
       : defaultForm()
   );
 
   const setField = <K extends keyof ExpenseFormData>(k: K, v: ExpenseFormData[K]) =>
     setForm(prev => ({ ...prev, [k]: v }));
+
+  const { uploadFile, isUploading, progress } = useUpload({
+    onSuccess: (res) => setField("receiptUrl", `/api/storage/objects${res.objectPath}`),
+  });
 
   const toggleSplit = (id: number, checked: boolean) => {
     setField("splitAmong", checked ? [...form.splitAmong, id] : form.splitAmong.filter(x => x !== id));
@@ -241,6 +278,9 @@ function ExpenseDialog({
       splitAmounts: splitAmountsNum,
       category: form.category,
       notes: form.notes || undefined,
+      expenseDate: form.expenseDate || undefined,
+      recurrence: form.recurrence as "none" | "weekly" | "monthly",
+      receiptUrl: form.receiptUrl || undefined,
     };
 
     if (isEditing) {
@@ -334,7 +374,7 @@ function ExpenseDialog({
                       <span className="text-xs text-muted-foreground">
                         {form.splitType === "percentage" ? "%" : "$"}
                         {form.splitType === "percentage" && form.splitAmounts[p.id.toString()] &&
-                          ` = $${((parseFloat(form.splitAmounts[p.id.toString()]) / 100) * amtNum).toFixed(2)}`}
+                          ` = ${fmtAmount((parseFloat(form.splitAmounts[p.id.toString()]) / 100) * amtNum, currency)}`}
                       </span>
                     </div>
                   )}
@@ -343,16 +383,78 @@ function ExpenseDialog({
               {participants.length === 0 && <p className="text-sm text-muted-foreground italic">No members yet.</p>}
             </div>
             {form.splitType === "equal" && selectedSplit.length > 0 && amtNum > 0 && (
-              <p className="text-xs text-muted-foreground">Each pays ${(amtNum / selectedSplit.length).toFixed(2)}</p>
+              <p className="text-xs text-muted-foreground">Each pays {fmtAmount(amtNum / selectedSplit.length, currency)}</p>
             )}
           </div>
 
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Date</Label>
+              <Input
+                type="date"
+                value={form.expenseDate}
+                onChange={e => setField("expenseDate", e.target.value)}
+                max={todayISO()}
+                className="text-sm"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Repeats</Label>
+              <Select value={form.recurrence} onValueChange={v => setField("recurrence", v)}>
+                <SelectTrigger className="text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">One-time</SelectItem>
+                  <SelectItem value="weekly">Weekly</SelectItem>
+                  <SelectItem value="monthly">Monthly</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           <div className="space-y-2">
             <Label>Notes (Optional)</Label>
-            <Textarea placeholder="Any additional notes…" value={form.notes} onChange={e => setField("notes", e.target.value)} className="resize-none h-16 text-sm" />
+            <Textarea placeholder="Any notes…" value={form.notes} onChange={e => setField("notes", e.target.value)} className="resize-none h-9 text-sm" />
           </div>
 
-          <Button type="submit" className="w-full" size="lg" disabled={isPending}>
+          <div className="space-y-2">
+            <Label className="flex items-center gap-1.5"><Camera className="w-3.5 h-3.5" />Receipt (Optional)</Label>
+            {form.receiptUrl ? (
+              <div className="flex items-center gap-2 p-2 border rounded-md bg-muted/40">
+                <img src={form.receiptUrl} alt="Receipt" className="w-10 h-10 object-cover rounded border" />
+                <span className="text-xs text-muted-foreground flex-1 truncate">Receipt attached</span>
+                <a href={form.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground"><ExternalLink className="w-3.5 h-3.5" /></a>
+                <button type="button" onClick={() => setField("receiptUrl", "")} className="text-muted-foreground hover:text-destructive"><X className="w-3.5 h-3.5" /></button>
+              </div>
+            ) : (
+              <div className="relative">
+                <input
+                  type="file"
+                  accept="image/*"
+                  id="receipt-upload"
+                  className="sr-only"
+                  disabled={isUploading}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (file) await uploadFile(file);
+                    e.target.value = "";
+                  }}
+                />
+                <label
+                  htmlFor="receipt-upload"
+                  className="flex items-center gap-2 w-full cursor-pointer border border-dashed rounded-md px-3 py-2 text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+                >
+                  <Camera className="w-4 h-4 shrink-0" />
+                  {isUploading ? `Uploading… ${progress}%` : "Click to attach a photo"}
+                </label>
+                {isUploading && (
+                  <div className="mt-1 h-1 w-full bg-muted rounded-full overflow-hidden">
+                    <div className="h-full bg-primary transition-all duration-300" style={{ width: `${progress}%` }} />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <Button type="submit" className="w-full" size="lg" disabled={isPending || isUploading}>
             {isPending ? (isEditing ? "Saving…" : "Adding…") : (isEditing ? "Save Changes" : "Add Expense")}
           </Button>
         </form>
@@ -456,6 +558,9 @@ export default function GroupDetail() {
   const [editingExpense, setEditingExpense] = useState<any>(null);
   // Settings
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
+  // Invite
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   // Filters
   const [searchText, setSearchText] = useState("");
   const [filterCategory, setFilterCategory] = useState<string>("all");
@@ -472,6 +577,8 @@ export default function GroupDetail() {
   const { data: participants } = useListParticipants(groupId, { query: { enabled: !!groupId } });
   const { data: balances } = useGetBalances(groupId, { query: { enabled: !!groupId } });
   const { data: summary } = useGetGroupSummary(groupId, { query: { enabled: !!groupId } });
+  const { data: trends } = useGetGroupTrends(groupId, { query: { enabled: !!groupId } });
+  const { data: invite } = useGetGroupInvite(groupId, { query: { enabled: inviteDialogOpen && !!groupId } });
   const { data: payments } = useListPayments(groupId, { query: { enabled: !!groupId } });
   const { data: activity } = useListActivity(groupId, { query: { enabled: !!groupId } });
 
@@ -480,6 +587,9 @@ export default function GroupDetail() {
   const deleteExpense = useDeleteExpense();
   const deletePayment = useDeletePayment();
   const deleteGroup = useDeleteGroup();
+  const patchGroup = usePatchGroup();
+  const archiveGroup = useArchiveGroup();
+  const unarchiveGroup = useUnarchiveGroup();
 
   const invalidateGroupQueries = () => {
     queryClient.invalidateQueries({ queryKey: getListExpensesQueryKey(groupId) });
@@ -579,16 +689,135 @@ export default function GroupDetail() {
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Invite dialog */}
+          <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="icon" title="Invite people"><Link2 className="h-5 w-5" /></Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Invite to group</DialogTitle>
+                <DialogDescription>Share this link to let anyone join "{group?.name}".</DialogDescription>
+              </DialogHeader>
+              <div className="py-4 space-y-4">
+                {invite ? (
+                  <div className="flex gap-2">
+                    <Input readOnly value={invite.url} className="text-xs font-mono" />
+                    <Button
+                      variant="outline" size="icon"
+                      onClick={() => {
+                        navigator.clipboard.writeText(invite.url);
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 2000);
+                      }}
+                    >
+                      {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Generating link…</p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Anyone with this link can view the group. Members are added manually from the Members panel.
+                </p>
+              </div>
+            </DialogContent>
+          </Dialog>
+
           <Dialog open={settingsDialogOpen} onOpenChange={setSettingsDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" size="icon"><Settings className="h-5 w-5" /></Button>
             </DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Group Settings</DialogTitle></DialogHeader>
-              <div className="py-6">
-                <Button variant="destructive" onClick={handleDeleteGroup} className="w-full gap-2">
-                  <Trash2 className="w-4 h-4" />Delete Group
-                </Button>
+              <DialogHeader>
+                <DialogTitle>Group Settings</DialogTitle>
+                <DialogDescription>Configure behaviour for this group.</DialogDescription>
+              </DialogHeader>
+              <div className="py-4 space-y-6">
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                  <div>
+                    <p className="font-medium text-sm">Group Currency</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">All amounts in this group use this currency.</p>
+                  </div>
+                  <Select
+                    value={group?.currency ?? "USD"}
+                    onValueChange={val =>
+                      patchGroup.mutate(
+                        { groupId, data: { currency: val } },
+                        { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(groupId) }) }
+                      )
+                    }
+                    disabled={patchGroup.isPending}
+                  >
+                    <SelectTrigger className="w-28">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(["USD","EUR","GBP","JPY","CAD","AUD","INR","MXN","BRL","SGD","CHF","HKD","KRW","SEK","NOK","DKK","NZD","ZAR","AED","THB"] as const).map(c => (
+                        <SelectItem key={c} value={c}>
+                          {({ USD:"$", EUR:"€", GBP:"£", JPY:"¥", CAD:"CA$", AUD:"A$", INR:"₹", MXN:"MX$", BRL:"R$", SGD:"S$", CHF:"Fr", HKD:"HK$", KRW:"₩", SEK:"kr", NOK:"kr", DKK:"kr", NZD:"NZ$", ZAR:"R", AED:"د.إ", THB:"฿" } as Record<string,string>)[c]} {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+                  <div>
+                    <p className="font-medium text-sm">Simplify debts</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Reduce the number of payments by combining them into the fewest transfers.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={group?.simplifyDebts ?? false}
+                    onCheckedChange={checked =>
+                      patchGroup.mutate(
+                        { groupId, data: { simplifyDebts: checked } },
+                        { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetBalancesQueryKey(groupId) }) }
+                      )
+                    }
+                    disabled={patchGroup.isPending}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  {group?.archivedAt ? (
+                    <Button
+                      variant="outline"
+                      className="w-full gap-2"
+                      disabled={unarchiveGroup.isPending}
+                      onClick={() =>
+                        unarchiveGroup.mutate({ groupId }, {
+                          onSuccess: () => {
+                            queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(groupId) });
+                            queryClient.invalidateQueries({ queryKey: getListGroupsQueryKey() });
+                          }
+                        })
+                      }
+                    >
+                      <Archive className="w-4 h-4" />Unarchive Group
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      className="w-full gap-2"
+                      disabled={archiveGroup.isPending}
+                      onClick={() =>
+                        archiveGroup.mutate({ groupId }, {
+                          onSuccess: () => {
+                            queryClient.invalidateQueries({ queryKey: getGetGroupQueryKey(groupId) });
+                            queryClient.invalidateQueries({ queryKey: getListGroupsQueryKey() });
+                            setSettingsDialogOpen(false);
+                          }
+                        })
+                      }
+                    >
+                      <Archive className="w-4 h-4" />Archive Group
+                    </Button>
+                  )}
+                  <Button variant="destructive" onClick={handleDeleteGroup} className="w-full gap-2">
+                    <Trash2 className="w-4 h-4" />Delete Group
+                  </Button>
+                </div>
               </div>
             </DialogContent>
           </Dialog>
@@ -609,6 +838,7 @@ export default function GroupDetail() {
         onOpenChange={setExpenseDialogOpen}
         participants={participants ?? []}
         groupId={groupId}
+        currency={group?.currency}
         onSuccess={handleExpenseSuccess}
       />
       {editingExpense && (
@@ -617,6 +847,7 @@ export default function GroupDetail() {
           onOpenChange={v => { if (!v) setEditingExpense(null); }}
           participants={participants ?? []}
           groupId={groupId}
+          currency={group?.currency}
           initialData={editingExpense}
           onSuccess={handleExpenseSuccess}
         />
@@ -675,10 +906,11 @@ export default function GroupDetail() {
           ) : null}
 
           <Tabs defaultValue="expenses" className="w-full">
-            <TabsList className="grid w-full grid-cols-4 mb-6 bg-muted/50 p-1 rounded-xl">
+            <TabsList className="grid w-full grid-cols-5 mb-6 bg-muted/50 p-1 rounded-xl">
               <TabsTrigger value="expenses" className="rounded-lg py-2 text-xs sm:text-sm">Expenses</TabsTrigger>
               <TabsTrigger value="balances" className="rounded-lg py-2 text-xs sm:text-sm">Balances</TabsTrigger>
               <TabsTrigger value="activity" className="rounded-lg py-2 text-xs sm:text-sm">Activity</TabsTrigger>
+              <TabsTrigger value="trends" className="rounded-lg py-2 text-xs sm:text-sm">Trends</TabsTrigger>
               <TabsTrigger value="summary" className="rounded-lg py-2 text-xs sm:text-sm">Summary</TabsTrigger>
             </TabsList>
 
@@ -731,6 +963,7 @@ export default function GroupDetail() {
                       key={expense.id}
                       expense={expense}
                       groupId={groupId}
+                      currency={group?.currency}
                       onEdit={handleEditExpense}
                       onDelete={handleDeleteExpense}
                     />
@@ -757,7 +990,7 @@ export default function GroupDetail() {
                       <CardContent className="p-5 flex justify-between items-center">
                         <div>
                           <span className="font-bold text-lg">{mb.name}</span>
-                          <p className="text-xs text-muted-foreground">Paid ${mb.totalPaid.toFixed(2)} · Owes ${mb.totalOwed.toFixed(2)}</p>
+                          <p className="text-xs text-muted-foreground">Paid {fmtAmount(mb.totalPaid, group?.currency)} · Owes {fmtAmount(mb.totalOwed, group?.currency)}</p>
                         </div>
                         <div className="text-right">
                           {isZero ? (
@@ -765,7 +998,7 @@ export default function GroupDetail() {
                           ) : (
                             <span className={`font-bold text-lg flex flex-col ${isPositive ? "text-primary" : "text-destructive"}`}>
                               <span className="text-xs uppercase tracking-wider opacity-80">{isPositive ? "Gets back" : "Owes"}</span>
-                              ${Math.abs(mb.netBalance).toFixed(2)}
+                              {fmtAmount(Math.abs(mb.netBalance), group?.currency)}
                             </span>
                           )}
                         </div>
@@ -795,7 +1028,7 @@ export default function GroupDetail() {
                               </div>
                               <span className="font-bold text-primary">{s.toName}</span>
                             </div>
-                            <span className="font-bold text-lg">${s.amount.toFixed(2)}</span>
+                            <span className="font-bold text-lg">{fmtAmount(s.amount, group?.currency)}</span>
                           </div>
                         ))}
                       </div>
@@ -823,7 +1056,7 @@ export default function GroupDetail() {
                               <p className="text-xs text-muted-foreground">{format(new Date(p.createdAt), "MMM d, yyyy")}</p>
                             </div>
                             <div className="flex items-center gap-3">
-                              <span className="font-bold">${p.amount.toFixed(2)}</span>
+                              <span className="font-bold">{fmtAmount(p.amount, group?.currency)}</span>
                               <Button
                                 variant="ghost" size="icon"
                                 className="h-6 w-6 text-muted-foreground hover:text-destructive opacity-0 group-hover/pay:opacity-100"
@@ -871,6 +1104,86 @@ export default function GroupDetail() {
               )}
             </TabsContent>
 
+            {/* ── Trends Tab ── */}
+            <TabsContent value="trends" className="space-y-6">
+              <h2 className="text-xl font-bold">Monthly Spending Trends</h2>
+              {!trends || trends.monthly.length === 0 ? (
+                <div className="text-center py-20 bg-card rounded-xl border border-dashed flex flex-col items-center">
+                  <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mb-4 text-2xl">📈</div>
+                  <h3 className="text-lg font-semibold mb-2">No trend data yet</h3>
+                  <p className="text-muted-foreground">Add expenses to see spending trends over time.</p>
+                </div>
+              ) : (
+                <>
+                  <Card>
+                    <CardHeader><CardTitle className="text-base">Monthly Spending</CardTitle></CardHeader>
+                    <CardContent>
+                      <ResponsiveContainer width="100%" height={260}>
+                        <BarChart data={trends.monthly} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
+                          <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                          <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                          <YAxis tickFormatter={(v) => fmtAmount(v, group?.currency)} tick={{ fontSize: 12 }} width={64} />
+                          <Tooltip formatter={(v: number) => [fmtAmount(v, group?.currency), "Total"]} />
+                          <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </CardContent>
+                  </Card>
+
+                  {(() => {
+                    const COLORS = ["hsl(var(--primary))", "#10b981", "#f59e0b", "#3b82f6", "#8b5cf6", "#ec4899", "#6b7280"];
+                    const catMap = new Map<string, number>();
+                    for (const m of trends.monthly) {
+                      for (const c of (m.categoryBreakdown ?? [])) {
+                        catMap.set(c.category, (catMap.get(c.category) ?? 0) + c.total);
+                      }
+                    }
+                    const catData = Array.from(catMap.entries())
+                      .map(([name, value]) => ({ name, value }))
+                      .sort((a, b) => b.value - a.value);
+                    if (catData.length === 0) return null;
+                    return (
+                      <Card>
+                        <CardHeader><CardTitle className="text-base">Spending by Category</CardTitle></CardHeader>
+                        <CardContent>
+                          <ResponsiveContainer width="100%" height={240}>
+                            <PieChart>
+                              <Pie data={catData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90}
+                                label={({ name, percent }) => `${name} ${Math.round(percent * 100)}%`}
+                                labelLine={false}>
+                                {catData.map((_, i) => (
+                                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                                ))}
+                              </Pie>
+                              <Tooltip formatter={(v: number) => [fmtAmount(v, group?.currency), "Total"]} />
+                              <Legend />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        </CardContent>
+                      </Card>
+                    );
+                  })()}
+
+                  <Card>
+                    <CardHeader><CardTitle className="text-base">Month-by-Month</CardTitle></CardHeader>
+                    <CardContent className="p-0">
+                      <div className="divide-y">
+                        {[...trends.monthly].reverse().map((m) => (
+                          <div key={m.month} className="flex items-center justify-between px-4 py-3">
+                            <div>
+                              <p className="font-semibold">{m.month}</p>
+                              <p className="text-xs text-muted-foreground">{m.expenseCount} expense{m.expenseCount !== 1 ? "s" : ""}</p>
+                            </div>
+                            <p className="font-bold text-lg">{fmtAmount(Number(m.total), group?.currency)}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </>
+              )}
+            </TabsContent>
+
             {/* ── Summary Tab ── */}
             <TabsContent value="summary" className="space-y-6">
               <div className="flex justify-between items-center">
@@ -885,7 +1198,7 @@ export default function GroupDetail() {
                 <Card className="bg-primary text-primary-foreground border-none">
                   <CardContent className="p-6">
                     <p className="text-primary-foreground/80 font-medium mb-1">Total Spent</p>
-                    <p className="text-4xl font-bold">${summary?.totalAmount?.toFixed(2) || "0.00"}</p>
+                    <p className="text-4xl font-bold">{fmtAmount(summary?.totalAmount ?? 0, group?.currency)}</p>
                   </CardContent>
                 </Card>
                 <Card className="bg-card">
@@ -913,7 +1226,7 @@ export default function GroupDetail() {
                             </div>
                           </div>
                           <div className="text-right">
-                            <p className="font-bold">${cat.total.toFixed(2)}</p>
+                            <p className="font-bold">{fmtAmount(cat.total, group?.currency)}</p>
                             <p className="text-xs text-muted-foreground">
                               {summary.totalAmount > 0 ? Math.round((cat.total / summary.totalAmount) * 100) : 0}%
                             </p>

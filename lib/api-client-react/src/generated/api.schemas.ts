@@ -15,7 +15,19 @@ export interface Group {
   emoji: string;
   /** @nullable */
   description?: string | null;
+  simplifyDebts?: boolean;
+  /** ISO 4217 currency code (e.g. USD, EUR, GBP) */
+  currency?: string;
+  /** @nullable */
+  inviteToken?: string | null;
+  /** @nullable */
+  archivedAt?: string | null;
   createdAt: string;
+}
+
+export interface GroupPatch {
+  simplifyDebts?: boolean;
+  currency?: string;
 }
 
 export interface GroupInput {
@@ -23,6 +35,7 @@ export interface GroupInput {
   name: string;
   emoji?: string;
   description?: string;
+  currency?: string;
 }
 
 export interface Participant {
@@ -52,6 +65,15 @@ export interface Expense {
   splitType: string;
   /** @nullable */
   notes?: string | null;
+  /**
+     * ISO date string YYYY-MM-DD. Defaults to today.
+     * @nullable
+     */
+  expenseDate?: string | null;
+  /** none | weekly | monthly */
+  recurrence?: string;
+  /** @nullable */
+  receiptUrl?: string | null;
   createdAt: string;
 }
 
@@ -68,6 +90,11 @@ export interface ExpenseInput {
   splitAmounts?: ExpenseInputSplitAmounts;
   category?: string;
   notes?: string;
+  /** ISO date string YYYY-MM-DD. Defaults to today. */
+  expenseDate?: string;
+  /** none | weekly | monthly */
+  recurrence?: string;
+  receiptUrl?: string;
 }
 
 export interface Payment {
@@ -167,6 +194,28 @@ export interface DashboardStats {
   groupSummaries: GroupSpendSummary[];
 }
 
+export type MonthlyTrendEntryCategoryBreakdownItem = {
+  category: string;
+  total: number;
+};
+
+export interface MonthlyTrendEntry {
+  /** YYYY-MM */
+  month: string;
+  total: number;
+  expenseCount: number;
+  categoryBreakdown?: MonthlyTrendEntryCategoryBreakdownItem[];
+}
+
+export interface GroupTrends {
+  monthly: MonthlyTrendEntry[];
+}
+
+export interface UpdateUserInput {
+  firstName?: string;
+  lastName?: string;
+}
+
 export interface AuthUser {
   id: string;
   /** @nullable */
@@ -183,7 +232,42 @@ export interface AuthUserEnvelope {
   user: AuthUser | null;
 }
 
+export interface Notification {
+  id: number;
+  userId: string;
+  /** @nullable */
+  groupId?: number | null;
+  type: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface UploadUrlRequest {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: UploadUrlRequest;
+}
+
 export type AuthorizationSessionHeaderParameter = string;
+
+export type ListGroupsParams = {
+includeArchived?: boolean;
+};
+
+export type GetGroupInvite200 = {
+  token: string;
+  url: string;
+};
 
 export type ListExpensesParams = {
 category?: string;
@@ -199,5 +283,9 @@ limit?: number;
 
 export type BeginBrowserLoginParams = {
 returnTo?: string;
+};
+
+export type ListNotificationsParams = {
+unreadOnly?: boolean;
 };
 
