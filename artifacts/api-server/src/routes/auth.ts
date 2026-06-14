@@ -15,6 +15,7 @@ import {
   ISSUER_URL,
   type SessionData,
 } from "../lib/auth";
+import { seedDemoDataIfNeeded } from "../lib/seedDemo";
 
 const OIDC_COOKIE_TTL = 10 * 60 * 1000;
 
@@ -224,6 +225,9 @@ router.get("/demo-login", async (req: Request, res: Response) => {
       target: usersTable.id,
       set: { ...demoUser, updatedAt: new Date() },
     });
+
+  // Seed demo groups/expenses/etc. if this is the first visit (works in dev & prod)
+  await seedDemoDataIfNeeded();
 
   const sessionData: SessionData = {
     user: demoUser,
