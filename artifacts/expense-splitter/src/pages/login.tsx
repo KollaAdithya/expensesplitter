@@ -19,7 +19,7 @@ export default function LoginPage() {
           <Receipt className="w-10 h-10 text-primary-foreground" />
         </div>
 
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Welcome to SplitWise</h1>
+        <h1 className="text-3xl font-bold tracking-tight mb-2">Welcome to Evenup</h1>
         <p className="text-muted-foreground text-lg mb-8">
           The easiest way to track shared expenses with friends and groups.
         </p>
@@ -39,7 +39,7 @@ export default function LoginPage() {
           Sign in with Replit
         </Button>
         <p className="text-xs text-muted-foreground mt-4">
-          Powered by Replit Auth · Your data stays private
+          Powered by Replit Auth · Evenup · Your data stays private
         </p>
       </div>
     </div>

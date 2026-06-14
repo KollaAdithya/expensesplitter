@@ -132,8 +132,8 @@ export default function Groups() {
     <div className="max-w-5xl mx-auto p-6 md:p-10">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight mb-2">Split Expenses</h1>
-          <p className="text-lg text-muted-foreground">Fair, organized, and stress-free.</p>
+          <h1 className="text-4xl font-bold tracking-tight mb-2">Your Groups</h1>
+          <p className="text-lg text-muted-foreground">Fair splits, zero drama.</p>
         </div>
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

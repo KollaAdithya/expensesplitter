@@ -36,7 +36,7 @@ export function SiteHeader() {
           <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
             <Receipt className="w-4 h-4 text-primary-foreground" />
           </div>
-          SplitWise
+          Evenup
         </Link>
 
         <div>
